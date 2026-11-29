@@ -865,6 +865,9 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         record_parser=RecordParser.CLASSIC_VITAL_14,
         equivalent_model_ids=("HEM-7153JT_ASH",),
     ),
+    # HEM-7150T family: the low-battery bit (byte 12 bit 2) is experimental here. The
+    # OMRON connect app reports "HEM-7156T battery is low" (#334). HEM-7157T / 7151T /
+    # 7155T share the layout but are not extended without evidence.
     "HEM-7150T": DeviceConfig(
         model="HEM-7150T",
         connect_type=ConnectType.WLS3_0,
@@ -893,7 +896,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_LOW_BATTERY,
         equivalent_model_ids=(
             "HEM-7150T-CA",
             "HEM-7150T-Z",
@@ -1721,7 +1724,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14_7386_FAMILY,
+        record_parser=RecordParser.CLASSIC_VITAL_14_LOW_BATTERY,
         equivalent_model_ids=(
             "HEM-7381T1-AZ",
             "HEM-7382T1",
