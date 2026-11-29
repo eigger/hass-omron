@@ -584,6 +584,22 @@ async def test_low_battery_follows_the_last_record_when_the_clock_goes_back(
     assert _low_battery_values(entry, clear, user=1) == {"low_battery": False}
 
 
+async def test_the_7150_family_publishes_low_battery(
+    hass: HomeAssistant, enable_bluetooth: None
+) -> None:
+    entry = _entry(hass, "HEM-7156T", [])
+    await _setup(hass, entry)
+    config = get_device_config("HEM-7156T")
+    when = dt.datetime(2026, 11, 9, 9, 12)
+
+    low = config.parse_record(bytes([100, 80, 70]) + bytes.fromhex(LOW_TAIL))
+    low["datetime"] = when
+    assert _low_battery_values(entry, low) == {"low_battery": True}
+    clear = config.parse_record(bytes([100, 80, 70]) + bytes.fromhex(OK_TAIL))
+    clear["datetime"] = when + dt.timedelta(days=1)
+    assert _low_battery_values(entry, clear) == {"low_battery": False}
+
+
 async def test_other_classic_profiles_publish_no_low_battery(
     hass: HomeAssistant, enable_bluetooth: None
 ) -> None:

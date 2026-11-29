@@ -265,18 +265,64 @@ def test_hem7386_family_models_share_the_parser(model):
     )
 
     config = get_device_config(model)
-    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_7386_FAMILY
+    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
 
 
 def test_hem7386_family_needs_byte_12():
     from custom_components.omron.omron_ble.record_parsers import (
-        parse_classic_vital_14_7386_family,
+        parse_classic_vital_14_low_battery,
     )
 
     raw = _record_16(_LOW_BATTERY_TAILS["flashing_2"][0])
 
-    assert "low_battery" not in parse_classic_vital_14_7386_family(raw[:12], "little")
-    assert parse_classic_vital_14_7386_family(raw[:13], "little")["low_battery"] == 1
+    assert "low_battery" not in parse_classic_vital_14_low_battery(raw[:12], "little")
+    assert parse_classic_vital_14_low_battery(raw[:13], "little")["low_battery"] == 1
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        "HEM-7150T",
+        "HEM-7150T-CA",
+        "HEM-7150T-Z",
+        "HEM-7153T_ASH",
+        "HEM-7156T",
+        "HEM-7156T-A",
+        "HEM-7156T-BR",
+    ],
+)
+@pytest.mark.parametrize(("tail", "low"), _LOW_BATTERY_TAILS.values())
+def test_hem7150_family_reads_low_battery_from_byte_12_bit_2(model, tail, low):
+    """The HEM-7150T family (#334) reuses the 7386 bit; unconfirmed on hardware."""
+    from custom_components.omron.omron_ble.devices import (
+        RecordParser,
+        get_device_config,
+    )
+
+    config = get_device_config(model)
+    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
+    assert config.reports_low_battery
+
+    record = config.parse_record(_record_16(tail))
+
+    assert record["low_battery"] == int(low)
+
+
+def test_low_battery_is_limited_to_the_7386_and_7150_families():
+    from custom_components.omron.omron_ble.devices import (
+        CANONICAL_DEVICE_PROFILES,
+        RecordParser,
+    )
+
+    supported = {
+        model
+        for model, config in CANONICAL_DEVICE_PROFILES.items()
+        if config.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
+    }
+    assert supported == {"HEM-7386T1", "HEM-7150T"}
+    # Siblings of the 7150T layout stay off until there is evidence.
+    for model in ("HEM-7157T", "HEM-7151T", "HEM-7155T"):
+        assert not CANONICAL_DEVICE_PROFILES[model].reports_low_battery
 
 
 def test_other_classic_vital_14_profiles_have_no_low_battery():
