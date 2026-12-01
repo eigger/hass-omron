@@ -616,7 +616,7 @@
         "name": "Falsche Haltung"
       },
       "low_battery": {
-        "name": "Batterie schwach (experimentell)"
+        "name": "Batterie schwach"
       },
       "forced_transfer": {
         "name": "Daten ausstehend"

@@ -616,7 +616,7 @@
         "name": "Verkeerde houding"
       },
       "low_battery": {
-        "name": "Batterij bijna leeg (experimenteel)"
+        "name": "Batterij bijna leeg"
       },
       "forced_transfer": {
         "name": "Gegevens in wachtrij"

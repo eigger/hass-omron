@@ -616,7 +616,7 @@
         "name": "Nieprawidłowa pozycja"
       },
       "low_battery": {
-        "name": "Niski poziom baterii (eksperymentalne)"
+        "name": "Niski poziom baterii"
       },
       "forced_transfer": {
         "name": "Dane oczekują"

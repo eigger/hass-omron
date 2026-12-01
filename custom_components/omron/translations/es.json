@@ -616,7 +616,7 @@
         "name": "Postura incorrecta"
       },
       "low_battery": {
-        "name": "Batería baja (experimental)"
+        "name": "Batería baja"
       },
       "forced_transfer": {
         "name": "Datos pendientes"

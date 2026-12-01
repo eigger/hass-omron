@@ -616,7 +616,7 @@
         "name": "Improper Position"
       },
       "low_battery": {
-        "name": "Low Battery (experimental)"
+        "name": "Low Battery"
       },
       "forced_transfer": {
         "name": "Data Pending"
