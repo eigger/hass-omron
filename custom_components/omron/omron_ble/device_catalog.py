@@ -1745,11 +1745,8 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
     # No explicit Pair(): the cuff raises its own Security Request and a
     # registered agent answers it.
     #
-    # The index block keeps no record counter, but every record carries its
-    # sequence number at [10:11], so stored-record sync reads the counter from
-    # the newest record, as on the HBF-222T. Verified on the LEO: 16 records
-    # since the last poll read back oldest first, ids consecutive across the
-    # 30-slot ring.
+    # No record counter in the index: stored-record sync reads the newest
+    # record's id ([10:11]), as on the HBF-222T (#234, #337).
     "HEM-7188T1": DeviceConfig(
         parent_service_uuid=MODERN_STACK_PARENT_SERVICE_UUID,
         rx_channel_uuids=["49123040-aee8-11e1-a74d-0002a5d5c51b"],
