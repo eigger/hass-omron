@@ -8,7 +8,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.omron import history
-from custom_components.omron.omron_ble.devices import DeviceConfig, Endianness
+from custom_components.omron.omron_ble.devices import (
+    DeviceConfig,
+    Endianness,
+    get_device_config,
+)
 from custom_components.omron.omron_ble.driver import OmronDeviceDriver
 from custom_components.omron.omron_ble.session import OmronDeviceSession
 
@@ -237,8 +241,12 @@ OPTED_IN = {
     "HEM-7530T",
     "HEM-7136T",
     "HEM-6232T",
+    "HEM-7188T1",
     "HBF-222T",
 }
+
+# Profiles whose index keeps no counter: the newest record's own id is used.
+RECORD_ID_SEQUENCE = {"HBF-222T": 4, "HEM-7188T1": 1}
 
 
 def test_only_the_listed_blood_pressure_profiles_opt_in():
@@ -253,11 +261,11 @@ def test_only_the_listed_blood_pressure_profiles_opt_in():
     for model in opted:
         config = CANONICAL_DEVICE_PROFILES[model]
         layout = config.index_pointer_layout
-        if model == "HBF-222T":
-            assert not config.is_blood_pressure
+        if model in RECORD_ID_SEQUENCE:
+            assert config.is_blood_pressure == (model != "HBF-222T")
             assert [user.get("sequence_source") for user in layout["users"]] == [
                 "record_id"
-            ] * 4
+            ] * RECORD_ID_SEQUENCE[model]
             continue
         assert config.is_blood_pressure
         offsets = [u.get("latest_sequence_offset") for u in layout["users"]]
@@ -267,6 +275,67 @@ def test_only_the_listed_blood_pressure_profiles_opt_in():
 def test_sequence_field_outside_the_index_region_is_rejected():
     with pytest.raises(ValueError, match="latest sequence"):
         _config(seq_offsets=(0x0F, None))
+
+
+# --- HEM-7188T1: counter taken from the newest record --------------------------
+
+M2_INDEX = 0x0010
+M2_BASE = 0x01C4
+M2_SLOTS = 30
+
+
+class M2Cuff:
+    """A fake HEM-7188T1: 30-slot ring, cursor word at 0x10, no index counter."""
+
+    def __init__(self, newest):
+        self.config = get_device_config("HEM-7188T1-LEO")
+        self.newest = newest
+        self.reads: list[int] = []
+
+    def memory(self, addr, size, block=0x10):
+        self.reads.append(addr)
+        if addr == M2_INDEX:
+            raw = bytearray(size)
+            # The real cuff sets the top bit of the cursor word (0x800c); the
+            # profile's 0xFF mask drops it.
+            cursor = (self.newest - 1) % M2_SLOTS + 1
+            raw[0:2] = (cursor | 0x8000).to_bytes(2, "little")
+            return raw
+        slot = (addr - M2_BASE) // SIZE
+        for seq in range(self.newest, max(self.newest - M2_SLOTS, 0), -1):
+            if (seq - 1) % M2_SLOTS == slot:
+                return _record(seq, seq % 60, sys=100 + seq % 100)
+        return bytearray(b"\xff" * SIZE)
+
+
+def test_hem_7188t1_first_sync_takes_the_newest_record_id_as_baseline():
+    cuff = M2Cuff(newest=28)
+    out = _sync(cuff, {})
+    assert out[1].next_seq == 28
+    assert out[1].records == []
+
+
+def test_hem_7188t1_reads_the_backlog_oldest_first():
+    cuff = M2Cuff(newest=28)
+    out = _sync(cuff, {1: 12})
+    assert _seqs(out) == list(range(13, 29))
+    assert [r["sys"] for r in out[1].records] == [100 + s for s in range(13, 29)]
+    assert out[1].lost == 0
+    assert out[1].complete
+
+
+def test_hem_7188t1_backlog_wraps_across_the_ring_end():
+    cuff = M2Cuff(newest=33)
+    out = _sync(cuff, {1: 27})
+    assert _seqs(out) == [28, 29, 30, 31, 32, 33]
+    assert [r["sys"] for r in out[1].records] == [128, 129, 130, 131, 132, 133]
+
+
+def test_hem_7188t1_more_new_than_the_ring_holds_counts_the_loss():
+    cuff = M2Cuff(newest=50)
+    out = _sync(cuff, {1: 10})
+    assert out[1].lost == 10
+    assert _seqs(out) == list(range(21, 51))
 
 
 # --- the Home Assistant side -------------------------------------------------
