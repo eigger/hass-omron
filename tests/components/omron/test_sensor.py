@@ -521,6 +521,21 @@ async def test_the_device_level_low_battery_is_restored(
     await _unload(hass, entry)
 
 
+async def test_the_device_level_low_battery_is_restored_on_the_7156t(
+    hass: HomeAssistant, enable_bluetooth: None
+) -> None:
+    entry = _entry("HEM-7156T")
+    entity_id = _preregister(
+        hass, entry, "binary_sensor", "hem_7156t_eeff_none_low_battery"
+    )
+    mock_restore_cache(hass, [State(entity_id, "on")])
+
+    await _setup(hass, entry)
+
+    assert hass.states.get(entity_id).state == "on"
+    await _unload(hass, entry)
+
+
 async def test_low_battery_is_not_restored_on_other_models(
     hass: HomeAssistant, enable_bluetooth: None
 ) -> None:

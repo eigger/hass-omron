@@ -121,12 +121,13 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     # every real record captured so far has it clear, so nothing observed
     # distinguishes the candidates.
     #
-    # No battery field is known elsewhere in this layout (the HEM-7386T1 family's
-    # byte 12 is the one exception, #276). The OMRON connect
-    # app shows no battery state for blood pressure monitors -- no such string,
-    # no such key in its BLE library, nothing in its measurement model -- and
-    # the standard Blood Pressure Measurement Status this layout mirrors has no
-    # battery bit. Devices that report one do it through the standard Battery
+    # No battery field is known elsewhere in this layout. Byte 12 bit 2 is the
+    # experimental exception for the HEM-7386T1 family (#276) and the HEM-7150T
+    # family (#334); see parse_classic_vital_14_low_battery. The OMRON connect
+    # app does notify "battery is low" for some monitors (HEM-7156T, #334), but
+    # no battery key is known in its BLE library or measurement model, and the
+    # standard Blood Pressure Measurement Status this layout mirrors has no
+    # battery bit. Other devices may report one through the standard Battery
     # Level characteristic, which few of these carry.
     record["cuff"] = (flags2 >> 12) & 0x01
     record["pos"] = (flags2 >> 14) & 0x03
@@ -157,13 +158,14 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     return record
 
 
-def parse_classic_vital_14_7386_family(
+def parse_classic_vital_14_low_battery(
     data: bytes | bytearray, endianness: str
 ) -> dict[str, Any]:
-    """HEM-7386T1 family: the classic 14-byte layout plus the low-battery bit."""
+    """Classic 14-byte layout plus the experimental low-battery bit."""
     record = parse_classic_vital_14(data, endianness)
     # HEM-7386T1 family: byte 12 bit 2 was set on records taken with the low-battery
-    # symbol showing (#276).
+    # symbol showing (#276). The HEM-7150T family shares the layout and the OMRON
+    # connect app reports its low battery (#334), but the bit is unconfirmed there.
     if len(data) >= 13:
         record["low_battery"] = (data[12] >> 2) & 0x01
     return record
@@ -381,7 +383,7 @@ _PRESSURE_FLAGS_BY_PARSER: dict[str, tuple[str, ...]] = {
     "classic_vital_14": _PRESSURE_FLAGS_ALL,
     "classic_vital_14_bitpacked": _PRESSURE_FLAGS_ALL,
     "classic_vital_14_6232_family": _PRESSURE_FLAGS_ALL,
-    "classic_vital_14_7386_family": _PRESSURE_FLAGS_ALL,
+    "classic_vital_14_low_battery": _PRESSURE_FLAGS_ALL,
     "classic_vital_24_heartguide": _PRESSURE_FLAGS_ALL,
     "classic_vital_16_6401_family": ("irregular_pulse", "body_movement"),
 }
