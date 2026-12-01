@@ -122,7 +122,7 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     # distinguishes the candidates.
     #
     # No battery field is known elsewhere in this layout (the HEM-7386T1 family's
-    # byte 12 is the one experimental exception, #276). The OMRON connect
+    # byte 12 is the one exception, #276). The OMRON connect
     # app shows no battery state for blood pressure monitors -- no such string,
     # no such key in its BLE library, nothing in its measurement model -- and
     # the standard Blood Pressure Measurement Status this layout mirrors has no
