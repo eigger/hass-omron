@@ -616,7 +616,7 @@
         "name": "Fel ställning"
       },
       "low_battery": {
-        "name": "Lågt batteri (experimentell)"
+        "name": "Lågt batteri"
       },
       "forced_transfer": {
         "name": "Data väntar"

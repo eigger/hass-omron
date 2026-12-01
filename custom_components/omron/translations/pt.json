@@ -616,7 +616,7 @@
         "name": "Posição incorreta"
       },
       "low_battery": {
-        "name": "Bateria fraca (experimental)"
+        "name": "Bateria fraca"
       },
       "forced_transfer": {
         "name": "Dados pendentes"

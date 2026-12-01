@@ -616,7 +616,7 @@
         "name": "姿勢不良"
       },
       "low_battery": {
-        "name": "電池残量低下（実験的）"
+        "name": "電池残量低下"
       },
       "forced_transfer": {
         "name": "転送待ち"

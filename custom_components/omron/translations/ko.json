@@ -616,7 +616,7 @@
         "name": "자세 불량"
       },
       "low_battery": {
-        "name": "배터리 부족 (실험적)"
+        "name": "배터리 부족"
       },
       "forced_transfer": {
         "name": "전송 대기"

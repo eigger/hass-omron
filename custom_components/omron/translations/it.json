@@ -616,7 +616,7 @@
         "name": "Postura errata"
       },
       "low_battery": {
-        "name": "Batteria scarica (sperimentale)"
+        "name": "Batteria scarica"
       },
       "forced_transfer": {
         "name": "Dati in attesa"
