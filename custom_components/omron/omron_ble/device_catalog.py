@@ -600,10 +600,12 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289).
     "HEM-1026T2": DeviceConfig(
+        **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
         connect_type=ConnectType.WLD2_0,
-        aggressive_gatt_timing=True,
+        unlock_mode=UnlockMode.NONE,
         endianness=Endianness.LITTLE,
         user_start_addresses=[0x02E8, 0x0928],
         per_user_records_count=[100, 100],

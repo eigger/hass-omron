@@ -404,6 +404,53 @@ async def test_pairing_clears_stale_bluez_bond_before_connect_and_on_failure(
     assert len(removed) == 2
 
 
+@pytest.mark.parametrize(
+    ("model", "advertised_omron", "expect_warning"),
+    [
+        ("HEM-7155T", "0000fe4a-0000-1000-8000-00805f9b34fb", True),
+        ("HEM-7188T1", "ecbe3980-c9a2-11e1-b1bd-0002a5d5c51b", True),
+        ("HEM-7155T", None, False),
+    ],
+)
+async def test_pairing_warns_when_advertised_stack_differs_from_model(
+    hass: HomeAssistant,
+    enable_bluetooth: None,
+    caplog: pytest.LogCaptureFixture,
+    model: str,
+    advertised_omron: str | None,
+    expect_warning: bool,
+) -> None:
+    """An advertised Omron service of the other stack is logged as a warning (#289)."""
+    from unittest.mock import patch
+
+    flow = config_flow.OmronConfigFlow()
+    flow.hass = hass
+    flow._selected_model = model
+    uuids = ["00001810-0000-1000-8000-00805f9b34fb"]
+    if advertised_omron:
+        uuids.append(advertised_omron)
+    flow._discovery_info = service_info(
+        address=ADDRESS, name=model, service_uuids=uuids
+    )
+
+    with (
+        caplog.at_level(logging.DEBUG, logger=config_flow._LOGGER.name),
+        patch(
+            "custom_components.omron.config_flow.async_ble_device_from_address",
+            return_value=None,
+        ),
+        pytest.raises(ConnectionError),
+    ):
+        await flow._async_do_pairing()
+
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    if expect_warning:
+        assert len(warnings) == 1
+        assert advertised_omron in warnings[0].getMessage()
+    else:
+        assert not warnings
+
+
 async def test_pairing_failure_keeps_reselect_model_and_allows_reselecting(
     hass: HomeAssistant, enable_bluetooth: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
