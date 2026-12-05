@@ -4,7 +4,9 @@ from custom_components.omron.omron_ble.const import DEFAULT_DEVICE_MODEL
 from custom_components.omron.omron_ble.devices import (
     ConnectType,
     Endianness,
+    HostPairingMode,
     TimeSyncLayout,
+    UnlockMode,
     get_device_config,
     get_supported_models,
     infer_model_id_from_local_name,
@@ -135,6 +137,16 @@ class TestCatalogResolution:
         assert cfg.endianness == Endianness.LITTLE
         assert cfg.time_sync_layout == TimeSyncLayout.AT_8
         assert cfg.index_pointer_layout["endianness"] == "little"
+
+    def test_hem1026t2_family_uses_modern_os_bonding_stack(self):
+        """HCR-1901T2/1902T2 advertise only FE4A, no classic service (#289)."""
+        for model in ("HEM-1026T2", "HCR-1901T2", "HCR-1902T2", "HEM-1026T2-AJC"):
+            assert resolve_profile_model_id(model) == "HEM-1026T2", model
+            cfg = get_device_config(model)
+            assert cfg.is_modern_stack, model
+            assert cfg.unlock_mode == UnlockMode.NONE, model
+            assert cfg.host_pairing_mode == HostPairingMode.OS_BONDING, model
+            assert cfg.connect_type == ConnectType.WLD2_0, model
 
     def test_hem7511t_and_8732_resolution(self):
         assert resolve_profile_model_id("HEM-7511T") == "HEM-7511T"

@@ -97,7 +97,11 @@ from .omron_ble.body_metrics import (
     WEIGHT_MIN_KG,
 )
 from .users import strategy_for, supports_users, user_subentries
-from .omron_ble.const import DEFAULT_DEVICE_MODEL
+from .omron_ble.const import (
+    CLASSIC_STACK_PARENT_SERVICE_UUID,
+    DEFAULT_DEVICE_MODEL,
+    MODERN_STACK_PARENT_SERVICE_UUID,
+)
 from .omron_ble.bluez import _bluez_is_paired, _bluez_remove_device, is_local_adapter
 from .omron_ble.session import OmronDeviceSession
 from .omron_ble.pairing import (
@@ -670,12 +674,27 @@ class OmronConfigFlow(ConfigFlow, domain=DOMAIN):
         if advertised_services and not config.is_service_compatible(
             advertised_services
         ):
-            _LOGGER.debug(
-                "Advertisement lists standard BP service only; Omron service may appear "
-                "after connect (model=%s ads=%s)",
-                model,
-                advertised_services,
+            other_parent = (
+                CLASSIC_STACK_PARENT_SERVICE_UUID
+                if config.is_modern_stack
+                else MODERN_STACK_PARENT_SERVICE_UUID
             )
+            if other_parent.lower() in {str(u).lower() for u in advertised_services}:
+                _LOGGER.warning(
+                    "Selected model %s expects Omron service %s but the device "
+                    "advertises %s (ads=%s)",
+                    model,
+                    config.parent_service_uuid,
+                    other_parent,
+                    advertised_services,
+                )
+            else:
+                _LOGGER.debug(
+                    "Advertisement lists standard BP service only; Omron service may "
+                    "appear after connect (model=%s ads=%s)",
+                    model,
+                    advertised_services,
+                )
 
         # Get BLE device from HA's bluetooth stack
         ble_device = async_ble_device_from_address(self.hass, address)
