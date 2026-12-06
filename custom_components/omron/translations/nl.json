@@ -346,7 +346,7 @@
         }
       },
       "rate_pressure_product": {
-        "name": "Rate-pressure-product",
+        "name": "Dubbelproduct",
         "state_attributes": {
           "measurement_type": {
             "name": "Metingstype",
@@ -476,7 +476,7 @@
         }
       },
       "rate_pressure_product_user": {
-        "name": "Rate-pressure-product ({user})",
+        "name": "Dubbelproduct ({user})",
         "state_attributes": {
           "measurement_type": {
             "name": "Metingstype",
@@ -520,28 +520,28 @@
         }
       },
       "body_fat": {
-        "name": "Body Fat"
+        "name": "Lichaamsvetpercentage"
       },
       "body_fat_user": {
-        "name": "Body Fat ({user})"
+        "name": "Lichaamsvetpercentage ({user})"
       },
       "skeletal_muscle": {
-        "name": "Skeletal Muscle"
+        "name": "Skeletspierpercentage"
       },
       "skeletal_muscle_user": {
-        "name": "Skeletal Muscle ({user})"
+        "name": "Skeletspierpercentage ({user})"
       },
       "visceral_fat": {
-        "name": "Visceral Fat Level"
+        "name": "Visceraal vetniveau"
       },
       "visceral_fat_user": {
-        "name": "Visceral Fat Level ({user})"
+        "name": "Visceraal vetniveau ({user})"
       },
       "basal_metabolic_rate": {
-        "name": "Basal Metabolic Rate"
+        "name": "Ruststofwisseling"
       },
       "basal_metabolic_rate_user": {
-        "name": "Basal Metabolic Rate ({user})"
+        "name": "Ruststofwisseling ({user})"
       },
       "body_composition_bmi": {
         "name": "BMI"
@@ -584,7 +584,7 @@
         "name": "Shockindex"
       },
       "user_rate_pressure_product": {
-        "name": "Rate-pressure-product"
+        "name": "Dubbelproduct"
       },
       "user_measured_at": {
         "name": "Gemeten om"
