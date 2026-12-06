@@ -242,11 +242,12 @@ OPTED_IN = {
     "HEM-7136T",
     "HEM-6232T",
     "HEM-7188T1",
+    "HEM-7380T1",
     "HBF-222T",
 }
 
 # Profiles whose index keeps no counter: the newest record's own id is used.
-RECORD_ID_SEQUENCE = {"HBF-222T": 4, "HEM-7188T1": 1}
+RECORD_ID_SEQUENCE = {"HBF-222T": 4, "HEM-7188T1": 1, "HEM-7380T1": 2}
 
 
 def test_only_the_listed_blood_pressure_profiles_opt_in():
@@ -336,6 +337,59 @@ def test_hem_7188t1_more_new_than_the_ring_holds_counts_the_loss():
     out = _sync(cuff, {1: 10})
     assert out[1].lost == 10
     assert _seqs(out) == list(range(21, 51))
+
+
+# --- HEM-7380T1: two users, counter taken from the newest record --------------
+
+WLD3_BASE = [0x01C4, 0x0804]
+WLD3_SLOTS = 100
+
+
+class WLD3Cuff:
+    """A fake HEM-7380T1: two 100-slot rings, cursor words at 0x10/0x12."""
+
+    def __init__(self, newest):
+        self.config = get_device_config("HEM-7380T1")
+        self.newest = list(newest)
+        self.reads: list[int] = []
+
+    def memory(self, addr, size, block=0x10):
+        self.reads.append(addr)
+        if addr == M2_INDEX:
+            raw = bytearray(size)
+            for i, newest in enumerate(self.newest):
+                cursor = (newest - 1) % WLD3_SLOTS + 1
+                raw[2 * i : 2 * i + 2] = cursor.to_bytes(2, "little")
+            return raw
+        user = 1 if addr >= WLD3_BASE[1] else 0
+        slot = (addr - WLD3_BASE[user]) // SIZE
+        newest = self.newest[user]
+        for seq in range(newest, max(newest - WLD3_SLOTS, 0), -1):
+            if (seq - 1) % WLD3_SLOTS == slot:
+                return _record(seq, seq % 60, sys=100 + seq % 100 + 10 * user)
+        return bytearray(b"\xff" * SIZE)
+
+
+def test_hem_7380t1_first_sync_takes_each_users_newest_record_id():
+    cuff = WLD3Cuff(newest=(57, 8))
+    out = _sync(cuff, {})
+    assert (out[1].next_seq, out[2].next_seq) == (57, 8)
+    assert out[1].records == [] and out[2].records == []
+
+
+def test_hem_7380t1_reads_each_users_backlog_oldest_first():
+    cuff = WLD3Cuff(newest=(57, 8))
+    out = _sync(cuff, {1: 51, 2: 6})
+    assert _seqs(out) == list(range(52, 58))
+    assert _seqs(out, user=2) == [7, 8]
+    assert [r["sys"] for r in out[2].records] == [117, 118]
+
+
+def test_hem_7380t1_backlog_wraps_across_the_ring_end():
+    cuff = WLD3Cuff(newest=(103, 1))
+    out = _sync(cuff, {1: 97, 2: 1})
+    assert _seqs(out) == [98, 99, 100, 101, 102, 103]
+    assert out[1].lost == 0 and out[1].complete
 
 
 # --- the Home Assistant side -------------------------------------------------

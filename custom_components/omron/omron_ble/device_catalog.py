@@ -1507,6 +1507,8 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             # TruRead stores each session as three pos=1/2/3 slots and shows
             # only their average (#58, #193).
             "truread_sequence": True,
+            # No index counter; the newest record's sequence number is used,
+            # as on the HEM-7188T1. Not verified on hardware (#329).
             "users": [
                 {
                     "write_cursor_offset": 0x00,
@@ -1515,6 +1517,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                     "slot_index_min": 0,
                     "slot_index_max": 99,
                     "slot_index_bias": -1,
+                    "sequence_source": "record_id",
                 },
                 {
                     "write_cursor_offset": 0x02,
@@ -1523,6 +1526,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                     "slot_index_min": 0,
                     "slot_index_max": 99,
                     "slot_index_bias": -1,
+                    "sequence_source": "record_id",
                 },
             ],
         },
