@@ -602,16 +602,34 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
-    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Keeps the notify
-    # CCCDs at session close on trial: after pairing the cuff dropped every link
-    # ~0.25 s into the post-connect settle, suspected to be the same cause as
-    # #91 (CCCD teardown dropping the bond); unverified on hardware (#289).
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Two trial changes for
+    # the cuff dropping every link ~0.25 s after pairing, both unverified on
+    # hardware: keep the notify CCCDs at session close (beta.2, same suspected
+    # cause as #91) and write the pairing registration (beta.3).
     "HEM-1026T2": DeviceConfig(
         **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
         connect_type=ConnectType.WLD2_0,
         keep_notify_subscriptions=_WLD_KEEP_NOTIFY,
         unlock_mode=UnlockMode.NONE,
+        # Values from the vendor memory map for HEM-1026T2-AJC (index_setting
+        # unsend counters at 4, 6, 17, 19, 21; pointer size 24; block_1 size
+        # 10), by the same rule that reproduces the HEM-7380T1/7386T1 entries.
+        # Targets the post-pairing drop in #289 (every later connect dropped
+        # ~0.25 s after link-up with the index block's unread counter never
+        # cleared). Not verified on hardware. On OS_BONDING this also makes a
+        # dropped handed-off pairing link reconnect as a pairing session
+        # (pair_on_connect, local BlueZ only), as on the HEM-7380T1 family.
+        pairing_registration=PairingRegistration(
+            slot_offset=0x18,
+            unread_clears=(
+                (0x04, 2, 0x8000),
+                (0x06, 2, 0x8000),
+                (0x11, 1, 0x80),
+                (0x13, 1, 0x80),
+                (0x15, 1, 0x80),
+            ),
+        ),
         endianness=Endianness.LITTLE,
         user_start_addresses=[0x02E8, 0x0928],
         per_user_records_count=[100, 100],

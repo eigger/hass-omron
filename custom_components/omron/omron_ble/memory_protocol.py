@@ -661,7 +661,8 @@ class MemoryProtocol:
         slot with its transfer count stepped and checksum redone, and the
         clock record stamped with the current time. The official app does all
         of it before its 080f close; hardware-verified on a BP5465 over local
-        BlueZ, through a power cycle (#175). Which bytes are counters, where
+        BlueZ, through a power cycle (#175). Also enabled, unverified, on the
+        WLD2.0 HEM-1026T2 family (#289). Which bytes are counters, where
         the slot sits and where the clock lives all come off the profile.
 
         Pairing sessions only, once per link, and after the records have been
