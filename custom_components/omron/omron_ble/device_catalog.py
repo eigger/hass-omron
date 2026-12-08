@@ -26,6 +26,8 @@ from .devices import (
 #
 # Family-wide because it only ever removes a write and the evidence spans both
 # families.
+#
+# HEM-1026T2 (WLD2.0) also uses it, on trial for #289, without capture evidence.
 _WLD_KEEP_NOTIFY = True
 
 # One connect attempt on the two profiles taken apart in #91, so a poll is one
@@ -600,11 +602,15 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
-    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289).
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Keeps the notify
+    # CCCDs at session close on trial: after pairing the cuff dropped every link
+    # ~0.25 s into the post-connect settle, suspected to be the same cause as
+    # #91 (CCCD teardown dropping the bond); unverified on hardware (#289).
     "HEM-1026T2": DeviceConfig(
         **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
         connect_type=ConnectType.WLD2_0,
+        keep_notify_subscriptions=_WLD_KEEP_NOTIFY,
         unlock_mode=UnlockMode.NONE,
         endianness=Endianness.LITTLE,
         user_start_addresses=[0x02E8, 0x0928],

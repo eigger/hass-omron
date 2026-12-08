@@ -85,6 +85,21 @@ def test_the_wld3_and_wld4_families_keep_their_notify_subscriptions():
     assert get_device_config("HEM-7142T2").keep_notify_subscriptions is False
 
 
+def test_hem1026t2_family_keeps_notify_subscriptions_on_trial():
+    """#289 시험: 페어링 뒤 링크가 곧바로 끊기는 원인을 #91 과 같다고 의심한다.
+
+    WLD2.0 / UnlockMode.NONE 프로파일이라 위 계열 근거(캡처)가 없다. 실기기에서
+    확인되지 않았다.
+    """
+    for model in ("HEM-1026T2", "HCR-1901T2", "HCR-1902T2"):
+        cfg = get_device_config(model)
+        assert cfg.keep_notify_subscriptions is True, model
+        assert cfg.subscribe_service_changed is True, model
+        assert cfg.peer_closes_session_sec > 0, model
+    # 같은 스택의 다른 프로파일은 건드리지 않는다.
+    assert get_device_config("HEM-7155T-K4").keep_notify_subscriptions is False
+
+
 class _FakeClient:
     is_connected = True
 
