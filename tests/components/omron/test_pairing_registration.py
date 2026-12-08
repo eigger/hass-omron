@@ -412,12 +412,12 @@ class TestDerivedFromTheProfile:
 
 
 class TestHem1026t2:
-    """#289: 벤더 메모리 맵(HEM-1026T2-AJC)에서 나온 값. 하드웨어 미검증."""
+    """#289: HEM-7380T1 과 같은 규칙의 레이아웃. 하드웨어 미검증."""
 
     # 페어링 세션이 0x0260 에서 읽은 실제 인덱스 블록 (user1 미읽음 카운터 = 8).
     INDEX = bytes.fromhex("13000080080000801400008000000080808080808080ffff")
 
-    def test_the_family_resolves_to_the_profile_with_the_vendor_values(self):
+    def test_the_family_resolves_to_the_profile_with_the_registration(self):
         expected = PairingRegistration(
             slot_offset=0x18,
             unread_clears=(

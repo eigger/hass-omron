@@ -612,12 +612,11 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         connect_type=ConnectType.WLD2_0,
         keep_notify_subscriptions=_WLD_KEEP_NOTIFY,
         unlock_mode=UnlockMode.NONE,
-        # Values from the vendor memory map for HEM-1026T2-AJC (index_setting
-        # unsend counters at 4, 6, 17, 19, 21; pointer size 24; block_1 size
-        # 10), by the same rule that reproduces the HEM-7380T1/7386T1 entries.
-        # Targets the post-pairing drop in #289 (every later connect dropped
-        # ~0.25 s after link-up with the index block's unread counter never
-        # cleared). Not verified on hardware. On OS_BONDING this also makes a
+        # Same layout rule as the HEM-7380T1 entry: the 24-byte index region
+        # with its unread counters at 4, 6, 0x11, 0x13 and 0x15, followed by
+        # the 10-byte profile slot. Targets the post-pairing drop in #289
+        # (every later connect dropped ~0.25 s after link-up with the index
+        # block's unread counter never cleared). Not verified on hardware. On OS_BONDING this also makes a
         # dropped handed-off pairing link reconnect as a pairing session
         # (pair_on_connect, local BlueZ only), as on the HEM-7380T1 family.
         pairing_registration=PairingRegistration(
