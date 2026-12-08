@@ -602,16 +602,18 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
-    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Two trial changes for
-    # the cuff dropping every link ~0.25 s after pairing, both unverified on
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Three trial changes for
+    # the cuff dropping every link ~0.25 s after pairing, all unverified on
     # hardware: keep the notify CCCDs at session close (beta.2, same suspected
-    # cause as #91) and write the pairing registration (beta.3).
+    # cause as #91), write the pairing registration (beta.3) and run the
+    # per-connection token handshake (beta.4), as the WLD3.0 cuffs (e.g.
+    # HEM-7155T-MW3, HEM-7380T1) do.
     "HEM-1026T2": DeviceConfig(
         **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
         connect_type=ConnectType.WLD2_0,
         keep_notify_subscriptions=_WLD_KEEP_NOTIFY,
-        unlock_mode=UnlockMode.NONE,
+        unlock_mode=UnlockMode.TOKEN_KEY,
         # Same layout rule as the HEM-7380T1 entry: the 24-byte index region
         # with its unread counters at 4, 6, 0x11, 0x13 and 0x15, followed by
         # the 10-byte profile slot. Targets the post-pairing drop in #289
