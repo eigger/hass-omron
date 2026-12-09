@@ -126,7 +126,8 @@ class PairingRegistration:
 
     The app ends a fresh pairing by writing the index region plus the user's
     10-byte profile slot back to the mirror, and WLD3.0 token-key cuffs refuse
-    to resume the bond on the next connection without it (#175, #91).
+    to resume the bond on the next connection without it (#175, #91). Also
+    enabled, unverified, on the WLD2.0 HEM-1026T2 family (#289).
 
     The index region carries one unread counter per data stream: two-byte
     counters for the two blood-pressure streams, whose idle marker is 0x8000,
@@ -259,7 +260,8 @@ class DeviceConfig:
     register_pairing_agent: bool = False
     # Write the app's end-of-pairing settings mirror (index with the unread
     # counter cleared, one transfer slot, stamped clock) on the pairing session.
-    # WLD3.0 token-key cuffs refuse to resume the bond without it (#175).
+    # WLD3.0 token-key cuffs refuse to resume the bond without it (#175);
+    # also on trial, unverified, on the WLD2.0 HEM-1026T2 family (#289).
     pairing_registration: PairingRegistration | None = None
     # Successful measurement transfer acknowledgement. Kept separate
     # from pairing registration: it runs only after a real record was

@@ -2,6 +2,7 @@
 
 WLD3.0 token-key 커프는 방금 만든 본드를 받아들이고도 다음 연결에서 재개를
 거부한다 (HCI 0x06). 페어링 세션이 앱과 같은 설정 미러를 써두면 재개된다.
+WLD2.0 HEM-1026T2 계열에도 미검증으로 켜져 있다 (#289).
 
 그 쓰기의 실체:
 
@@ -408,6 +409,80 @@ class TestDerivedFromTheProfile:
         assert head_addr + len(head) <= 0x01C4 and clock_addr + len(clock) <= 0x01C4
         assert head[0x18 : 0x18 + 10] == _populated_slot(4)
         assert head[0x11] == 0x80 and head[0x17] == 0x80
+
+
+class TestHem1026t2:
+    """#289: HEM-7380T1 과 같은 규칙의 레이아웃. 하드웨어 미검증."""
+
+    # 페어링 세션이 0x0260 에서 읽은 실제 인덱스 블록 (user1 미읽음 카운터 = 8).
+    INDEX = bytes.fromhex("13000080080000801400008000000080808080808080ffff")
+
+    def test_the_family_resolves_to_the_profile_with_the_registration(self):
+        expected = PairingRegistration(
+            slot_offset=0x18,
+            unread_clears=(
+                (0x04, 2, 0x8000),
+                (0x06, 2, 0x8000),
+                (0x11, 1, 0x80),
+                (0x13, 1, 0x80),
+                (0x15, 1, 0x80),
+            ),
+        )
+        for model in ("HEM-1026T2", "HCR-1901T2", "HCR-1902T2", "HEM-1026T2-AJC"):
+            assert get_device_config(model).pairing_registration == expected, model
+
+    def test_the_layout_is_derived_from_the_profile(self):
+        layout = SettingsMirrorLayout(get_device_config("HEM-1026T2"))
+        assert (layout.head_read_address, layout.head_read_size) == (0x0260, 0x2C)
+        assert (layout.head_write_address, layout.head_write_size) == (0x02A4, 0x18)
+        assert (layout.clock_read_address, layout.clock_write_address) == (
+            0x028C,
+            0x02D0,
+        )
+        assert layout.clock_write_size == 16
+
+    def test_only_the_listed_counters_clear_and_the_slot_steps(self):
+        cfg = get_device_config("HEM-1026T2")
+        memory = bytearray(0x400)
+        settings = bytearray(range(0x30))
+        settings[:0x18] = self.INDEX
+        settings[0x18 : 0x18 + 10] = _populated_slot(3)
+        memory[0x0260 : 0x0260 + 0x30] = settings
+        target = _session(cfg, memory=bytes(memory))
+
+        assert _commit(target) is True
+        (head_addr, head), (clock_addr, clock) = target.writes
+        assert head_addr == 0x02A4 and len(head) == 0x18 + 10
+        assert clock_addr == 0x02D0 and len(clock) == 16
+
+        # Only user1's counter (0x0008 at +4) was not already idle.
+        expected = bytearray(self.INDEX)
+        expected[4:6] = b"\x00\x80"
+        assert head[:0x18] == bytes(expected)
+        assert head[0x18 : 0x18 + 10] == _populated_slot(4)
+        assert head[0x18 + 8] == slot_checksum(head[0x18:])
+
+    def test_every_listed_counter_clears_and_nothing_else_moves(self):
+        cfg = get_device_config("HEM-1026T2")
+        index = bytearray(range(0x10, 0x28))  # distinct, none idle
+        index[0x04:0x06] = (3).to_bytes(2, "little")
+        index[0x06:0x08] = (3).to_bytes(2, "little")
+        for offset in (0x11, 0x13, 0x15):
+            index[offset] = 0x05
+        memory = bytearray(0x400)
+        settings = bytearray(0x30)
+        settings[:0x18] = index
+        settings[0x18 : 0x18 + 10] = _populated_slot(3)
+        memory[0x0260 : 0x0260 + 0x30] = settings
+        target = _session(cfg, memory=bytes(memory))
+
+        assert _commit(target) is True
+        head = target.writes[0][1]
+        expected = bytearray(index)
+        expected[0x04:0x08] = b"\x00\x80\x00\x80"
+        for offset in (0x11, 0x13, 0x15):
+            expected[offset] = 0x80
+        assert head[:0x18] == bytes(expected)
 
 
 class TestWhenItRuns:

@@ -26,6 +26,8 @@ from .devices import (
 #
 # Family-wide because it only ever removes a write and the evidence spans both
 # families.
+#
+# HEM-1026T2 (WLD2.0) also uses it, on trial for #289, without capture evidence.
 _WLD_KEEP_NOTIFY = True
 
 # One connect attempt on the two profiles taken apart in #91, so a poll is one
@@ -600,12 +602,35 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
-    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289).
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Three trial changes for
+    # the cuff dropping every link ~0.25 s after pairing, all unverified on
+    # hardware: keep the notify CCCDs at session close (beta.2, same suspected
+    # cause as #91), write the pairing registration (beta.3) and run the
+    # per-connection token handshake (beta.4), as the WLD3.0 cuffs (e.g.
+    # HEM-7155T-MW3, HEM-7380T1) do.
     "HEM-1026T2": DeviceConfig(
         **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
         connect_type=ConnectType.WLD2_0,
-        unlock_mode=UnlockMode.NONE,
+        keep_notify_subscriptions=_WLD_KEEP_NOTIFY,
+        unlock_mode=UnlockMode.TOKEN_KEY,
+        # Same layout rule as the HEM-7380T1 entry: the 24-byte index region
+        # with its unread counters at 4, 6, 0x11, 0x13 and 0x15, followed by
+        # the 10-byte profile slot. Targets the post-pairing drop in #289
+        # (every later connect dropped ~0.25 s after link-up with the index
+        # block's unread counter never cleared). Not verified on hardware. On OS_BONDING this also makes a
+        # dropped handed-off pairing link reconnect as a pairing session
+        # (pair_on_connect, local BlueZ only), as on the HEM-7380T1 family.
+        pairing_registration=PairingRegistration(
+            slot_offset=0x18,
+            unread_clears=(
+                (0x04, 2, 0x8000),
+                (0x06, 2, 0x8000),
+                (0x11, 1, 0x80),
+                (0x13, 1, 0x80),
+                (0x15, 1, 0x80),
+            ),
+        ),
         endianness=Endianness.LITTLE,
         user_start_addresses=[0x02E8, 0x0928],
         per_user_records_count=[100, 100],

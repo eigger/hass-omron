@@ -144,7 +144,7 @@ class TestCatalogResolution:
             assert resolve_profile_model_id(model) == "HEM-1026T2", model
             cfg = get_device_config(model)
             assert cfg.is_modern_stack, model
-            assert cfg.unlock_mode == UnlockMode.NONE, model
+            assert cfg.unlock_mode == UnlockMode.TOKEN_KEY, model
             assert cfg.host_pairing_mode == HostPairingMode.OS_BONDING, model
             assert cfg.connect_type == ConnectType.WLD2_0, model
 
