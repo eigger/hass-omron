@@ -1481,7 +1481,9 @@ class OmronBluetoothDeviceData(BluetoothData):
                         # window. Nowhere else -- on a secure-session profile a
                         # pairing session discards the stored credential and
                         # pairs afresh, which outside the window fails a cuff
-                        # whose credential still works.
+                        # whose credential still works. (On OS_BONDING profiles
+                        # such as the WLD2.0 HEM-1026T2 family, #289, this also
+                        # sets pair_on_connect -- local BlueZ only.)
                         pairing_session = (
                             preconnected_session._pairing_session
                             and self._device_config.pairing_registration is not None
