@@ -27,7 +27,7 @@ from .devices import (
 # Family-wide because it only ever removes a write and the evidence spans both
 # families.
 #
-# HEM-1026T2 (WLD2.0) also uses it, on trial for #289, without capture evidence.
+# HEM-1026T2 (WLD2.0) also uses it for post-pairing sync (#289).
 _WLD_KEEP_NOTIFY = True
 
 # One connect attempt on the two profiles taken apart in #91, so a poll is one
@@ -602,10 +602,8 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
             "HEM-6233T",
         ),
     ),
-    # WLD2.0 modern FE4A stack, like HEM-7155T-K4 (#289). Two trial changes for
-    # the cuff dropping every link ~0.25 s after pairing, both unverified on
-    # hardware: keep the notify CCCDs at session close (beta.2, same suspected
-    # cause as #91) and write the pairing registration (beta.3).
+    # WLD2.0 modern FE4A stack, like HEM-7155T-K4. Keeping notify CCCDs and
+    # writing the pairing registration restored sync on the HCR-1901T2 (#289).
     "HEM-1026T2": DeviceConfig(
         **_MODERN_OS_BONDING_BASE,
         model="HEM-1026T2",
@@ -617,7 +615,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         # 10), by the same rule that reproduces the HEM-7380T1/7386T1 entries.
         # Targets the post-pairing drop in #289 (every later connect dropped
         # ~0.25 s after link-up with the index block's unread counter never
-        # cleared). Not verified on hardware. On OS_BONDING this also makes a
+        # cleared). On OS_BONDING this also makes a
         # dropped handed-off pairing link reconnect as a pairing session
         # (pair_on_connect, local BlueZ only), as on the HEM-7380T1 family.
         pairing_registration=PairingRegistration(
