@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "La taille doit être 0 (pour l'effacer) ou comprise entre {min} et {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "L'appareil n'est pas chargé. Attendez la fin du chargement de l'intégration et réessayez."
+    },
+    "device_not_found": {
+      "message": "L'appareil sélectionné n'est pas un appareil Omron de cette intégration."
+    },
+    "records_not_supported": {
+      "message": "{model} n'offre pas de mémoire de mesures lisible."
+    },
+    "device_not_available": {
+      "message": "L'appareil {address} n'est pas à portée Bluetooth pour le moment. Réveillez-le avec son bouton Bluetooth (transfert) ou en effectuant une mesure, puis rappelez cette action."
+    },
+    "session_busy": {
+      "message": "Une session Bluetooth avec {address} est déjà en cours. Réessayez dans un instant."
+    },
+    "read_timeout": {
+      "message": "La lecture des mesures stockées n'a pas abouti en {seconds} secondes."
+    },
+    "read_failed": {
+      "message": "Échec de la lecture des mesures stockées : {error}"
+    },
+    "connect_failed": {
+      "message": "Impossible de se connecter à {address}. Réveillez l'appareil avec son bouton Bluetooth (transfert) ou en effectuant une mesure, puis rappelez cette action."
+    },
+    "session_refused": {
+      "message": "{address} s'est connecté mais a refusé la session : {error}. Si cela persiste, l'appareil doit peut-être être appairé de nouveau : supprimez-le de Home Assistant puis ajoutez-le à nouveau."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Lire les mesures stockées",
+      "description": "Se connecte immédiatement à l'appareil, lit toutes les mesures enregistrées dans sa mémoire et les renvoie comme réponse. Rien n'est enregistré dans Home Assistant. L'appareil doit être réveillé : appuyez d'abord sur son bouton Bluetooth (transfert) ou effectuez une mesure.",
+      "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil Omron à lire."
+        }
+      }
     }
   }
 }

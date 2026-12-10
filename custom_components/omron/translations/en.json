@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "Height must be 0 (to clear) or between {min} and {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "The device is not loaded. Wait for the integration to finish loading and try again."
+    },
+    "device_not_found": {
+      "message": "The selected device is not an Omron device of this integration."
+    },
+    "records_not_supported": {
+      "message": "{model} does not offer a readable record memory."
+    },
+    "device_not_available": {
+      "message": "The device {address} is not in Bluetooth range right now. Wake it by pressing its Bluetooth (transfer) button or by taking a measurement, then call this action again."
+    },
+    "session_busy": {
+      "message": "A Bluetooth session with {address} is already in progress. Try again in a moment."
+    },
+    "read_timeout": {
+      "message": "Reading the stored records did not finish within {seconds} seconds."
+    },
+    "read_failed": {
+      "message": "Reading the stored records failed: {error}"
+    },
+    "connect_failed": {
+      "message": "Could not connect to {address}. Wake the device by pressing its Bluetooth (transfer) button or by taking a measurement, then call this action again."
+    },
+    "session_refused": {
+      "message": "{address} connected but refused the session: {error}. If this keeps happening, the device may need to be paired again: remove it from Home Assistant and add it again."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Read stored records",
+      "description": "Connects to the device now, reads every record stored in its memory and returns them as the response. Nothing is stored in Home Assistant. The device must be awake: press its Bluetooth (transfer) button or take a measurement first.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The Omron device to read."
+        }
+      }
     }
   }
 }

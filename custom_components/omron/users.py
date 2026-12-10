@@ -559,6 +559,33 @@ async def async_assign_measurements(
         await users.async_save()
 
 
+def assigned_user_name(
+    entry: OmronConfigEntry, record: dict[str, Any], *, is_scale: bool
+) -> str | None:
+    """Name of the user a poll would give this record to; nothing is changed (#329).
+
+    Reads the learned state as it is: weights are not remembered, so a run of
+    records is each judged against the same state. None when nobody would get
+    it, or the record has no usable values.
+    """
+    users = entry.runtime_data.users
+    if users is None or not _usable(record, is_scale=is_scale):
+        return None
+    if users.strategy == STRATEGY_WEIGHT:
+        tolerance = float(
+            entry.options.get(CONF_WEIGHT_TOLERANCE_PCT, WEIGHT_TOLERANCE_PCT_DEFAULT)
+        )
+        assignment = assign_by_weight(
+            float(record["weight"]), weight_users(users, entry), tolerance
+        )
+    else:
+        assignment = assign_by_rules(record, rule_users(entry))
+    if assignment.user_id is None:
+        return None
+    subentry = user_subentries(entry)[assignment.user_id]
+    return subentry.data.get(CONF_USER_NAME) or subentry.title
+
+
 def _unassigned_event(
     hass: HomeAssistant,
     entry: OmronConfigEntry,

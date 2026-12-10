@@ -115,6 +115,7 @@ bluetooth_proxy:
 ## Documentation
 
 - [Entities, categories and polling behavior](docs/entities.md)
+- [Reading the records stored on the device](docs/entities.md#reading-the-records-stored-on-the-device) (`omron.read_stored_records`, returns them without storing)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Capturing Bluetooth logs](docs/capturing-bluetooth-logs.md)
 - [HEM-7374T1 notes](docs/hem-7374t1.md)

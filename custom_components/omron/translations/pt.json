@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "A altura deve ser 0 (para limpar) ou estar entre {min} e {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "O dispositivo não está carregado. Aguarde que a integração termine de carregar e tente novamente."
+    },
+    "device_not_found": {
+      "message": "O dispositivo selecionado não é um dispositivo Omron desta integração."
+    },
+    "records_not_supported": {
+      "message": "{model} não tem uma memória de registos legível."
+    },
+    "device_not_available": {
+      "message": "O dispositivo {address} não está ao alcance do Bluetooth neste momento. Ative-o premindo o botão Bluetooth (transferência) ou fazendo uma medição e chame esta ação novamente."
+    },
+    "session_busy": {
+      "message": "Já existe uma sessão Bluetooth com {address} em curso. Tente novamente daqui a pouco."
+    },
+    "read_timeout": {
+      "message": "A leitura dos registos armazenados não terminou em {seconds} segundos."
+    },
+    "read_failed": {
+      "message": "A leitura dos registos armazenados falhou: {error}"
+    },
+    "connect_failed": {
+      "message": "Não foi possível ligar a {address}. Ative o dispositivo premindo o botão Bluetooth (transferência) ou fazendo uma medição e chame esta ação novamente."
+    },
+    "session_refused": {
+      "message": "{address} ligou-se mas recusou a sessão: {error}. Se continuar a acontecer, o dispositivo pode precisar de ser emparelhado novamente: remova-o do Home Assistant e adicione-o de novo."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Ler registos armazenados",
+      "description": "Liga-se agora ao dispositivo, lê todos os registos guardados na sua memória e devolve-os como resposta. Nada é guardado no Home Assistant. O dispositivo tem de estar ativo: prima primeiro o botão Bluetooth (transferência) ou faça uma medição.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo Omron a ler."
+        }
+      }
     }
   }
 }

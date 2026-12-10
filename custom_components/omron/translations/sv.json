@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "Längden måste vara 0 (för att rensa) eller mellan {min} och {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "Enheten är inte laddad. Vänta tills integrationen har laddats klart och försök igen."
+    },
+    "device_not_found": {
+      "message": "Den valda enheten är ingen Omron-enhet i den här integrationen."
+    },
+    "records_not_supported": {
+      "message": "{model} har inget läsbart mätminne."
+    },
+    "device_not_available": {
+      "message": "Enheten {address} är inte inom Bluetooth-räckvidd just nu. Väck den med Bluetooth-knappen (överföring) eller genom att mäta och anropa sedan åtgärden igen."
+    },
+    "session_busy": {
+      "message": "En Bluetooth-session med {address} pågår redan. Försök igen om en stund."
+    },
+    "read_timeout": {
+      "message": "Läsningen av lagrade mätningar blev inte klar inom {seconds} sekunder."
+    },
+    "read_failed": {
+      "message": "Läsningen av lagrade mätningar misslyckades: {error}"
+    },
+    "connect_failed": {
+      "message": "Det gick inte att ansluta till {address}. Väck enheten med Bluetooth-knappen (överföring) eller genom att mäta och anropa sedan åtgärden igen."
+    },
+    "session_refused": {
+      "message": "{address} anslöt men nekade sessionen: {error}. Om det fortsätter kan enheten behöva paras ihop igen: ta bort den från Home Assistant och lägg till den på nytt."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Läs lagrade mätningar",
+      "description": "Ansluter direkt till enheten, läser alla mätningar i dess minne och returnerar dem som svar. Inget sparas i Home Assistant. Enheten måste vara vaken: tryck först på dess Bluetooth-knapp (överföring) eller gör en mätning.",
+      "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Omron-enheten som ska läsas."
+        }
+      }
     }
   }
 }

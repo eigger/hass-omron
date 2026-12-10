@@ -1,0 +1,7 @@
+read_stored_records:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: omron

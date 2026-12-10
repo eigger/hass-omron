@@ -397,6 +397,7 @@ class OmronDeviceDriver:
         self,
         transport: OmronDeviceSession,
         users: Collection[int] | None = None,
+        unread: dict[int, str] | None = None,
     ) -> list[list[dict[str, Any]]]:
         """Read all records from all users.
 
@@ -414,6 +415,9 @@ class OmronDeviceDriver:
         that answered are not thrown away with it. Only when every scanned
         user failed to answer is the first failure raised, so a dead link
         still fails the poll rather than reporting an empty device.
+
+        ``unread``, when given, is filled with the 1-based users whose region
+        was not read: ``"refused"`` or ``"failed"`` (#329).
         """
         await transport.unlock()
 
@@ -441,6 +445,8 @@ class OmronDeviceDriver:
                     self._config.model,
                     refused,
                 )
+                if unread is not None:
+                    unread[user_idx + 1] = "refused"
                 all_user_records.append([])
                 continue
             except Exception as read_exc:
@@ -454,6 +460,8 @@ class OmronDeviceDriver:
                 )
                 if first_link_error is None:
                     first_link_error = read_exc
+                if unread is not None:
+                    unread[user_idx + 1] = "failed"
                 all_user_records.append([])
                 continue
 

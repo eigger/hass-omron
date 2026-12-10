@@ -8,6 +8,12 @@ DOMAIN = "omron"
 # Upper bound for a pairing/time-sync BLE session. Keep direct advertisement
 # and button sessions under the same limit as the scheduled poll.
 BLE_SESSION_TIMEOUT_SECONDS: Final = 180
+# Deadline of the read_stored_records action (#329): the connect budget plus a
+# per-block allowance (half the memory protocol's 5 s reply timeout) for each
+# block read of a full scan, never below the floor.
+READ_STORED_RECORDS_CONNECT_SECONDS: Final = 120
+READ_STORED_RECORDS_BLOCK_SECONDS: Final = 2.5
+READ_STORED_RECORDS_MIN_SECONDS: Final = 300
 CONF_BINDKEY: Final = "bindkey"
 CONF_DEVICE_MODEL: Final = "device_model"
 CONF_USER_ALIASES: Final = "user_aliases"

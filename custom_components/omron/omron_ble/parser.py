@@ -89,6 +89,14 @@ _RACP_MEASUREMENT_TIMEOUT_S = 3.0
 _RACP_DONE_TIMEOUT_S = 1.5
 
 
+class StoredRecordsNotConnected(ConnectionError):
+    """The link for a stored-record read could not be opened (#329)."""
+
+
+class StoredRecordsSessionRefused(ConnectionError):
+    """The device connected but the session for a stored-record read failed (#329)."""
+
+
 class OmronBluetoothDeviceData(BluetoothData):
     """Data handler for Omron BLE blood pressure monitors."""
 
@@ -1703,6 +1711,116 @@ class OmronBluetoothDeviceData(BluetoothData):
                 self._record_session_trace(session, trace)
 
             return self._finish_update()
+
+    @property
+    def num_users(self) -> int:
+        """Cuff user slots of the configured profile."""
+        return self._device_config.num_users
+
+    @property
+    def stored_record_block_reads(self) -> int:
+        """Memory block reads a full scan of every user region takes (#329)."""
+        config = self._device_config
+        block = config.transmission_block_size
+        return sum(
+            -(-count * config.record_byte_size // block)
+            for count in config.per_user_records_count
+        )
+
+    @property
+    def can_read_stored_records(self) -> bool:
+        """Whether the profile has a record region to read (#329)."""
+        config = self._device_config
+        return bool(config.user_start_addresses and config.per_user_records_count)
+
+    async def async_read_stored_records(
+        self, ble_device: BLEDevice
+    ) -> tuple[list[dict[str, Any]], dict[int, str]]:
+        """Read every record slot on the device (#329).
+
+        Returns the records, oldest first, and the users whose region was not
+        read (``"refused"`` or ``"failed"``). A session of its own: apart from
+        a newly established transport credential, no state of this object
+        changes, so nothing is published or remembered. Raises
+        ``NotImplementedError`` for a profile without a readable record region
+        ``StoredRecordsNotConnected`` when the link could not be opened and
+        ``StoredRecordsSessionRefused`` when it opened but the session did not.
+        """
+        config = self._device_config
+        if not self.can_read_stored_records:
+            raise NotImplementedError(config.model)
+        unread: dict[int, str] = {}
+        async with self._poll_guard:
+            session = self._open_session(ble_device)
+            try:
+                await session.connect()
+            except Exception as exc:
+                raise StoredRecordsNotConnected(str(exc) or type(exc).__name__) from exc
+            try:
+                if not await session.verify_parent_service():
+                    raise StoredRecordsSessionRefused(
+                        f"Required service {config.parent_service_uuid} "
+                        f"not found on device {ble_device.address}"
+                    )
+                if config.is_classic_stack or config.supports_eeprom_time_sync:
+                    per_user = await self._scan_all_records_in_memory_session(
+                        session, unread
+                    )
+                else:
+                    per_user = await self._driver.get_all_records(
+                        session, unread=unread
+                    )
+                self._collect_credential(session)
+            finally:
+                await session.aclose()
+
+        events: list[dict[str, Any]] = []
+        for user_idx, records in enumerate(per_user):
+            user = user_idx + 1
+            for record in records:
+                slot = record.get("_slot_index")
+                event = self._history_event(
+                    user, self._driver._finalize_public_latest_record(record, user)
+                )
+                del event["sequence"]
+                event["slot"] = slot
+                events.append(event)
+        events.sort(key=lambda e: (e["measured_at"] or "", e["user"], e["slot"] or 0))
+        return events, unread
+
+    async def _scan_all_records_in_memory_session(
+        self, session: OmronDeviceSession, unread: dict[int, str]
+    ) -> list[list[dict[str, Any]]]:
+        """``get_all_records`` inside a memory session, retrying its opening."""
+        last_exc: Exception | None = None
+        for attempt in range(3):
+            opened = False
+            try:
+                async with session.memory_session_after_unlock():
+                    opened = True
+                    return await self._driver.get_all_records(session, unread=unread)
+            except Exception as exc:
+                # A failed scan is not retried: only the session opening is.
+                if opened:
+                    raise
+                last_exc = exc
+                session.trace.forgive()
+                _LOGGER.debug(
+                    "Memory session open attempt %d/3 failed: %s", attempt + 1, exc
+                )
+                if attempt < 2:
+                    try:
+                        await session.reset_session_state()
+                    except Exception as reset_exc:
+                        _LOGGER.debug(
+                            "Session state reset failed (ignored): %s", reset_exc
+                        )
+                    await session.refresh_services()
+                    await asyncio.sleep(0.5)
+        assert last_exc is not None
+        raise StoredRecordsSessionRefused(
+            str(last_exc) or type(last_exc).__name__
+        ) from last_exc
 
     async def async_retry_pairing(self, ble_device: BLEDevice) -> OmronDeviceSession:
         """Pair/bond and hand the still-open session to the follow-up poll.
