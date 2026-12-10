@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "Die Körpergröße muss 0 (zum Löschen) oder zwischen {min} und {max} cm liegen."
+    },
+    "entry_not_loaded": {
+      "message": "Das Gerät ist nicht geladen. Warte, bis die Integration geladen ist, und versuche es erneut."
+    },
+    "device_not_found": {
+      "message": "Das ausgewählte Gerät ist kein Omron-Gerät dieser Integration."
+    },
+    "records_not_supported": {
+      "message": "{model} bietet keinen auslesbaren Messwertspeicher."
+    },
+    "device_not_available": {
+      "message": "Das Gerät {address} ist gerade nicht in Bluetooth-Reichweite. Wecke es mit der Bluetooth-Taste (Übertragung) oder durch eine Messung und rufe die Aktion erneut auf."
+    },
+    "session_busy": {
+      "message": "Eine Bluetooth-Sitzung mit {address} läuft bereits. Versuche es gleich noch einmal."
+    },
+    "read_timeout": {
+      "message": "Das Lesen der gespeicherten Messwerte wurde nicht innerhalb von {seconds} Sekunden abgeschlossen."
+    },
+    "read_failed": {
+      "message": "Das Lesen der gespeicherten Messwerte ist fehlgeschlagen: {error}"
+    },
+    "connect_failed": {
+      "message": "Verbindung zu {address} nicht möglich. Wecke das Gerät mit der Bluetooth-Taste (Übertragung) oder durch eine Messung und rufe die Aktion erneut auf."
+    },
+    "session_refused": {
+      "message": "{address} hat die Verbindung angenommen, aber die Sitzung abgelehnt: {error}. Tritt das weiter auf, muss das Gerät eventuell neu gekoppelt werden: aus Home Assistant entfernen und erneut hinzufügen."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Gespeicherte Messwerte lesen",
+      "description": "Verbindet sich sofort mit dem Gerät, liest alle im Speicher abgelegten Messwerte und gibt sie als Antwort zurück. In Home Assistant wird nichts gespeichert. Das Gerät muss wach sein: Drücke zuerst die Bluetooth-Taste (Übertragung) oder führe eine Messung durch.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das auszulesende Omron-Gerät."
+        }
+      }
     }
   }
 }

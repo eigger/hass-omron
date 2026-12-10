@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "La altura debe ser 0 (para borrarla) o estar entre {min} y {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "El dispositivo no está cargado. Espere a que termine de cargarse la integración e inténtelo de nuevo."
+    },
+    "device_not_found": {
+      "message": "El dispositivo seleccionado no es un dispositivo Omron de esta integración."
+    },
+    "records_not_supported": {
+      "message": "{model} no ofrece una memoria de registros legible."
+    },
+    "device_not_available": {
+      "message": "El dispositivo {address} no está al alcance del Bluetooth ahora. Actívelo pulsando su botón Bluetooth (transferencia) o realizando una medición y vuelva a llamar a esta acción."
+    },
+    "session_busy": {
+      "message": "Ya hay una sesión Bluetooth con {address} en curso. Inténtelo de nuevo en un momento."
+    },
+    "read_timeout": {
+      "message": "La lectura de los registros almacenados no terminó en {seconds} segundos."
+    },
+    "read_failed": {
+      "message": "Falló la lectura de los registros almacenados: {error}"
+    },
+    "connect_failed": {
+      "message": "No se pudo conectar con {address}. Active el dispositivo pulsando su botón Bluetooth (transferencia) o realizando una medición y vuelva a llamar a esta acción."
+    },
+    "session_refused": {
+      "message": "{address} se conectó pero rechazó la sesión: {error}. Si sigue ocurriendo, puede que haya que emparejar de nuevo el dispositivo: elimínelo de Home Assistant y vuelva a añadirlo."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Leer registros almacenados",
+      "description": "Se conecta ahora al dispositivo, lee todos los registros guardados en su memoria y los devuelve como respuesta. No se guarda nada en Home Assistant. El dispositivo debe estar activo: pulse su botón Bluetooth (transferencia) o realice una medición antes.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo Omron que se va a leer."
+        }
+      }
     }
   }
 }

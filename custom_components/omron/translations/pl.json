@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "Wzrost musi wynosić 0 (aby wyczyścić) lub mieścić się w zakresie od {min} do {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "Urządzenie nie jest załadowane. Poczekaj na zakończenie ładowania integracji i spróbuj ponownie."
+    },
+    "device_not_found": {
+      "message": "Wybrane urządzenie nie jest urządzeniem Omron tej integracji."
+    },
+    "records_not_supported": {
+      "message": "{model} nie udostępnia pamięci pomiarów do odczytu."
+    },
+    "device_not_available": {
+      "message": "Urządzenie {address} jest teraz poza zasięgiem Bluetooth. Wybudź je przyciskiem Bluetooth (transfer) lub wykonując pomiar, a następnie wywołaj tę akcję ponownie."
+    },
+    "session_busy": {
+      "message": "Sesja Bluetooth z {address} jest już w toku. Spróbuj ponownie za chwilę."
+    },
+    "read_timeout": {
+      "message": "Odczyt zapisanych pomiarów nie zakończył się w ciągu {seconds} s."
+    },
+    "read_failed": {
+      "message": "Odczyt zapisanych pomiarów nie powiódł się: {error}"
+    },
+    "connect_failed": {
+      "message": "Nie udało się połączyć z {address}. Wybudź urządzenie przyciskiem Bluetooth (transfer) lub wykonując pomiar, a następnie wywołaj tę akcję ponownie."
+    },
+    "session_refused": {
+      "message": "{address} połączyło się, ale odrzuciło sesję: {error}. Jeśli to się powtarza, urządzenie może wymagać ponownego sparowania: usuń je z Home Assistant i dodaj ponownie."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Odczytaj zapisane pomiary",
+      "description": "Łączy się teraz z urządzeniem, odczytuje wszystkie pomiary zapisane w jego pamięci i zwraca je jako odpowiedź. Nic nie jest zapisywane w Home Assistant. Urządzenie musi być wybudzone: najpierw naciśnij jego przycisk Bluetooth (transfer) lub wykonaj pomiar.",
+      "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie Omron do odczytu."
+        }
+      }
     }
   }
 }

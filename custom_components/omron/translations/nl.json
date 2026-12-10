@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "De lengte moet 0 (om te wissen) of tussen {min} en {max} cm zijn."
+    },
+    "entry_not_loaded": {
+      "message": "Het apparaat is niet geladen. Wacht tot de integratie klaar is met laden en probeer het opnieuw."
+    },
+    "device_not_found": {
+      "message": "Het geselecteerde apparaat is geen Omron-apparaat van deze integratie."
+    },
+    "records_not_supported": {
+      "message": "{model} heeft geen leesbaar metingengeheugen."
+    },
+    "device_not_available": {
+      "message": "Apparaat {address} is nu niet binnen Bluetooth-bereik. Maak het wakker met de Bluetooth-knop (overdracht) of door een meting te doen en roep deze actie opnieuw aan."
+    },
+    "session_busy": {
+      "message": "Er loopt al een Bluetooth-sessie met {address}. Probeer het zo opnieuw."
+    },
+    "read_timeout": {
+      "message": "Het lezen van de opgeslagen metingen was niet klaar binnen {seconds} seconden."
+    },
+    "read_failed": {
+      "message": "Het lezen van de opgeslagen metingen is mislukt: {error}"
+    },
+    "connect_failed": {
+      "message": "Kon geen verbinding maken met {address}. Maak het apparaat wakker met de Bluetooth-knop (overdracht) of door een meting te doen en roep deze actie opnieuw aan."
+    },
+    "session_refused": {
+      "message": "{address} maakte verbinding maar weigerde de sessie: {error}. Blijft dit gebeuren, dan moet het apparaat mogelijk opnieuw worden gekoppeld: verwijder het uit Home Assistant en voeg het opnieuw toe."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Opgeslagen metingen lezen",
+      "description": "Maakt nu verbinding met het apparaat, leest alle metingen in het geheugen en geeft ze terug als antwoord. Er wordt niets opgeslagen in Home Assistant. Het apparaat moet wakker zijn: druk eerst op de Bluetooth-knop (overdracht) of doe een meting.",
+      "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het Omron-apparaat dat gelezen moet worden."
+        }
+      }
     }
   }
 }

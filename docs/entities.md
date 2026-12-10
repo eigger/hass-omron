@@ -97,6 +97,56 @@ A poll normally surfaces only the newest reading. On the models listed below, th
 - It is **off by default**. Turn it on under **Configure** with **Publish every measurement stored since the last poll** (the option only appears for the models below). While it is off, polls do not read anything extra; turning it on starts from the cuff's current reading, not from what piled up meanwhile.
 - Models: HEM-7361T, HEM-7342T, HEM-7155T, HEM-7155T-K4, HEM-1026T2, HEM-7153JT, HEM-7150T, HEM-7157T, HEM-7151T, HEM-7142T2, HEM-6161T, HEM-6231T, HEM-7530T, HEM-7136T, HEM-6232T, HEM-7188T1 (with its HEM-7183T1 variants) and the HBF-222T scale. The HEM-7361T was checked against a real index dump and the HEM-7188T1-LEO against a real cuff. The HEM-7188T1 and HBF-222T indexes keep no counter, so the sequence number of the newest record is used. For the others the counter position comes from the manufacturer's memory map, so report a problem with a debug log (`Index block` and `record counter` lines). On the HEM-7342T a TruRead set arrives as its three individual readings in the events only; the sensors show the set's average. Models that keep neither a record counter nor a sequence number in their records, and other scales, are not covered yet. With [users](#users-on-single-slot-devices) registered, the synced readings are also assigned to them.
 
+## Reading the records stored on the device
+
+The action `omron.read_stored_records` connects to the device right away, reads every record slot in its memory and returns them as the action's response. It is for readings taken before the integration was set up, which a poll never shows.
+
+- **It only returns data.** Nothing is stored in Home Assistant: no sensor changes, no `omron_measurement` events, no statistics (Home Assistant's history cannot take past timestamps), and the stored-record sync position is left alone. Calling it again does the same read again.
+- **The device must be awake.** Press its Bluetooth (transfer) button or take a measurement first, then call the action. If Home Assistant does not currently see the device, the call fails at once and says so. If it sees the device but cannot connect (an advertisement can linger for a few minutes after the device went to sleep), the call fails after the connection attempts and asks you to wake it. If the device connects but refuses the session (for example after its pairing was lost), the call fails with the device's reason; waking it again does not help, and the device may need to be removed and added again. It also fails at once while a poll or another Bluetooth session with the device is running; call it again in a moment.
+- It reads every user slot of the device. If the region of one user cannot be read, the other users are still returned and the response lists that user under `unread_users` (see below). The time allowed grows with the size of the model's memory (at least 5 minutes); a read that runs past it is cut off with an error.
+- Each user keeps a limited number of slots (for example 100). Readings the device has overwritten are gone. A TruRead model (HEM-7342T) returns the individual readings, not the averages the sensors show. A profile without a readable record memory would report that it is not supported (a safeguard; no current model is affected).
+
+Fields of a record:
+
+| Field | Meaning |
+|---|---|
+| `user` | the device's profile slot (1-based) |
+| `user_alias` | its display name |
+| `slot` | the record's position in the user's memory (0-based) |
+| `measured_at`, `device_time` | as in the `omron_measurement` event above |
+| `sys`, `dia`, `bpm`, `irregular_pulse`, `body_movement`, `cuff_loose`, `improper_position` | the reading (blood pressure monitors) |
+| `weight` and the composition values | the reading (scales), as in the event |
+| `assigned_user` | only when [users](#users-on-single-slot-devices) are registered: the name of the user a poll would give this reading to, or `null` if nobody would |
+
+`assigned_user` is worked out without changing anything: the same rules a poll applies, judged against the weights learned so far, which are not updated. Each record is judged on its own, so with the weight strategy it can differ from what a poll would have decided had it seen the records one after another. A record without usable values gets `null`.
+
+The response lists the records oldest first and carries `model`, `count`, `users` (the number of records per device user) and `unread_users`: the device users whose region was not read, with `refused` (the device does not serve it, as for an unregistered user) or `failed` (the read broke off). A user in `unread_users` is not an empty user, so treat its count of 0 as unknown. It is `{}` when every region was read:
+
+```yaml
+model: HEM-7155T
+count: 2
+users:
+  "1": 1
+  "2": 1
+unread_users: {}
+records:
+  - user: 1
+    slot: 0
+    measured_at: "2026-09-18T08:00:00+09:00"
+    sys: 118
+    dia: 80
+    bpm: 70
+```
+
+Try it under **Developer Tools > Actions** (choose the device), or from a script:
+
+```yaml
+action: omron.read_stored_records
+data:
+  device_id: 0123456789abcdef0123456789abcdef
+response_variable: stored
+```
+
 ## Users on single-slot devices
 
 The HN-300T2 scale and blood pressure monitors that keep a single user profile (for example the HEM-7600T) cannot tell people apart: every measurement looks the same whoever took it. If several people share such a device, add them as **users**. A user is a sub-entry of the device (**Add user** on the integration page) with a sub-device of its own, and each new measurement is given to one user, whose sensors then show it. The sensors of the device itself are unchanged and still show every measurement, so they duplicate the user's sensors under a different device name.

@@ -684,6 +684,45 @@
   "exceptions": {
     "height_out_of_range": {
       "message": "L'altezza deve essere 0 (per cancellarla) o compresa tra {min} e {max} cm."
+    },
+    "entry_not_loaded": {
+      "message": "Il dispositivo non è caricato. Attendi che l'integrazione termini il caricamento e riprova."
+    },
+    "device_not_found": {
+      "message": "Il dispositivo selezionato non è un dispositivo Omron di questa integrazione."
+    },
+    "records_not_supported": {
+      "message": "{model} non offre una memoria di misurazioni leggibile."
+    },
+    "device_not_available": {
+      "message": "Il dispositivo {address} non è al momento nel raggio Bluetooth. Attivalo premendo il pulsante Bluetooth (trasferimento) o eseguendo una misurazione, poi richiama questa azione."
+    },
+    "session_busy": {
+      "message": "È già in corso una sessione Bluetooth con {address}. Riprova tra un momento."
+    },
+    "read_timeout": {
+      "message": "La lettura delle misurazioni memorizzate non si è conclusa entro {seconds} secondi."
+    },
+    "read_failed": {
+      "message": "Lettura delle misurazioni memorizzate non riuscita: {error}"
+    },
+    "connect_failed": {
+      "message": "Impossibile connettersi a {address}. Attiva il dispositivo premendo il pulsante Bluetooth (trasferimento) o eseguendo una misurazione, poi richiama questa azione."
+    },
+    "session_refused": {
+      "message": "{address} si è connesso ma ha rifiutato la sessione: {error}. Se il problema persiste, potrebbe essere necessario associare di nuovo il dispositivo: rimuovilo da Home Assistant e aggiungilo di nuovo."
+    }
+  },
+  "services": {
+    "read_stored_records": {
+      "name": "Leggi le misurazioni memorizzate",
+      "description": "Si connette subito al dispositivo, legge tutte le misurazioni salvate nella sua memoria e le restituisce come risposta. In Home Assistant non viene salvato nulla. Il dispositivo deve essere attivo: premi prima il suo pulsante Bluetooth (trasferimento) o esegui una misurazione.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo Omron da leggere."
+        }
+      }
     }
   }
 }
