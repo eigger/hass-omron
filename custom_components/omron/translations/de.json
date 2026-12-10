@@ -695,7 +695,7 @@
       "message": "{model} bietet keinen auslesbaren Messwertspeicher."
     },
     "device_not_available": {
-      "message": "Das Gerät {address} ist gerade nicht in Bluetooth-Reichweite. Wecke es mit der Bluetooth-Taste (Übertragung) oder durch eine Messung und rufe die Aktion erneut auf."
+      "message": "Home Assistant sieht das Gerät {address} gerade nicht über Bluetooth. Versuche es erneut, wenn es in Reichweite ist."
     },
     "session_busy": {
       "message": "Eine Bluetooth-Sitzung mit {address} läuft bereits. Versuche es gleich noch einmal."
@@ -707,7 +707,7 @@
       "message": "Das Lesen der gespeicherten Messwerte ist fehlgeschlagen: {error}"
     },
     "connect_failed": {
-      "message": "Verbindung zu {address} nicht möglich. Wecke das Gerät mit der Bluetooth-Taste (Übertragung) oder durch eine Messung und rufe die Aktion erneut auf."
+      "message": "Verbindung zu {address} fehlgeschlagen. Versuche es gleich noch einmal."
     },
     "session_refused": {
       "message": "{address} hat die Verbindung angenommen, aber die Sitzung abgelehnt: {error}. Tritt das weiter auf, muss das Gerät eventuell neu gekoppelt werden: aus Home Assistant entfernen und erneut hinzufügen."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Gespeicherte Messwerte lesen",
-      "description": "Verbindet sich sofort mit dem Gerät, liest alle im Speicher abgelegten Messwerte und gibt sie als Antwort zurück. In Home Assistant wird nichts gespeichert. Das Gerät muss wach sein: Drücke zuerst die Bluetooth-Taste (Übertragung) oder führe eine Messung durch.",
+      "description": "Verbindet sich sofort mit dem Gerät, liest alle in seinem Speicher abgelegten Messungen und gibt sie als Antwort zurück. In Home Assistant wird nichts gespeichert.",
       "fields": {
         "device_id": {
           "name": "Gerät",

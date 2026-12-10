@@ -695,7 +695,7 @@
       "message": "{model} nie udostępnia pamięci pomiarów do odczytu."
     },
     "device_not_available": {
-      "message": "Urządzenie {address} jest teraz poza zasięgiem Bluetooth. Wybudź je przyciskiem Bluetooth (transfer) lub wykonując pomiar, a następnie wywołaj tę akcję ponownie."
+      "message": "Home Assistant nie widzi teraz urządzenia {address} przez Bluetooth. Spróbuj ponownie, gdy będzie w zasięgu."
     },
     "session_busy": {
       "message": "Sesja Bluetooth z {address} jest już w toku. Spróbuj ponownie za chwilę."
@@ -707,7 +707,7 @@
       "message": "Odczyt zapisanych pomiarów nie powiódł się: {error}"
     },
     "connect_failed": {
-      "message": "Nie udało się połączyć z {address}. Wybudź urządzenie przyciskiem Bluetooth (transfer) lub wykonując pomiar, a następnie wywołaj tę akcję ponownie."
+      "message": "Nie udało się połączyć z {address}. Spróbuj ponownie za chwilę."
     },
     "session_refused": {
       "message": "{address} połączyło się, ale odrzuciło sesję: {error}. Jeśli to się powtarza, urządzenie może wymagać ponownego sparowania: usuń je z Home Assistant i dodaj ponownie."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Odczytaj zapisane pomiary",
-      "description": "Łączy się teraz z urządzeniem, odczytuje wszystkie pomiary zapisane w jego pamięci i zwraca je jako odpowiedź. Nic nie jest zapisywane w Home Assistant. Urządzenie musi być wybudzone: najpierw naciśnij jego przycisk Bluetooth (transfer) lub wykonaj pomiar.",
+      "description": "Łączy się teraz z urządzeniem, odczytuje wszystkie pomiary zapisane w jego pamięci i zwraca je jako odpowiedź. Nic nie jest zapisywane w Home Assistant.",
       "fields": {
         "device_id": {
           "name": "Urządzenie",

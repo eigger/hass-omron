@@ -319,7 +319,7 @@ async def test_response_has_counts_per_cuff_user_and_changes_nothing(
     await _unload(hass, entry)
 
 
-async def test_device_out_of_range_asks_to_wake_it(
+async def test_device_out_of_range_is_reported(
     hass: HomeAssistant, enable_bluetooth: None
 ) -> None:
     entry = _entry(hass, "HEM-7155T")
@@ -565,7 +565,7 @@ async def test_assigned_user_by_rules_on_a_cuff(
     await _unload(hass, entry)
 
 
-async def test_a_failed_connect_asks_to_wake_the_device(
+async def test_a_failed_connect_is_reported(
     hass: HomeAssistant, enable_bluetooth: None
 ) -> None:
     entry = _entry(hass, "HEM-7155T")

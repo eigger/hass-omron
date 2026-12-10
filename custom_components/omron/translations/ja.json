@@ -695,7 +695,7 @@
       "message": "{model} には読み取れる記録メモリがありません。"
     },
     "device_not_available": {
-      "message": "デバイス {address} は現在 Bluetooth の範囲内にありません。Bluetooth（転送）ボタンを押すか測定を行って起こし、このアクションをもう一度実行してください。"
+      "message": "Home Assistant は現在 Bluetooth でデバイス {address} を検出できていません。範囲内にあるときにもう一度お試しください。"
     },
     "session_busy": {
       "message": "{address} との Bluetooth セッションがすでに進行中です。しばらくしてからもう一度お試しください。"
@@ -707,7 +707,7 @@
       "message": "保存された記録の読み取りに失敗しました: {error}"
     },
     "connect_failed": {
-      "message": "{address} に接続できませんでした。Bluetooth（転送）ボタンを押すか測定を行って機器を起こし、このアクションをもう一度実行してください。"
+      "message": "{address} に接続できませんでした。しばらくしてからもう一度お試しください。"
     },
     "session_refused": {
       "message": "{address} は接続しましたがセッションを拒否しました: {error}。これが続く場合は、デバイスの再ペアリングが必要かもしれません。Home Assistant から削除して、もう一度追加してください。"
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "保存された記録を読み取る",
-      "description": "今すぐ機器に接続し、メモリに保存されているすべての記録を読み取って応答として返します。Home Assistant には何も保存されません。機器が起動している必要があります。先に Bluetooth（転送）ボタンを押すか、測定を行ってください。",
+      "description": "今すぐデバイスに接続し、メモリに保存されているすべての記録を読み取って応答として返します。Home Assistant には何も保存されません。",
       "fields": {
         "device_id": {
           "name": "デバイス",

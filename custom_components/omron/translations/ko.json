@@ -695,7 +695,7 @@
       "message": "{model}은(는) 읽을 수 있는 기록 메모리를 제공하지 않습니다."
     },
     "device_not_available": {
-      "message": "기기 {address}이(가) 지금 Bluetooth 범위에 없습니다. Bluetooth(전송) 버튼을 누르거나 측정을 해서 깨운 뒤 이 동작을 다시 호출하세요."
+      "message": "Home Assistant가 지금 Bluetooth로 기기 {address}를 찾지 못했습니다. 기기가 범위 안에 있을 때 다시 시도하세요."
     },
     "session_busy": {
       "message": "{address}와(과) 이미 Bluetooth 세션이 진행 중입니다. 잠시 후 다시 시도하세요."
@@ -707,7 +707,7 @@
       "message": "저장된 기록 읽기에 실패했습니다: {error}"
     },
     "connect_failed": {
-      "message": "{address}에 연결할 수 없습니다. Bluetooth(전송) 버튼을 누르거나 측정을 해서 기기를 깨운 뒤 이 동작을 다시 호출하세요."
+      "message": "{address}에 연결하지 못했습니다. 잠시 후 다시 시도하세요."
     },
     "session_refused": {
       "message": "{address}에 연결되었지만 세션이 거부되었습니다: {error}. 계속되면 기기를 다시 페어링해야 할 수 있습니다. Home Assistant에서 제거한 뒤 다시 추가하세요."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "저장된 기록 읽기",
-      "description": "지금 바로 기기에 연결해 메모리에 저장된 모든 기록을 읽고 응답으로 돌려줍니다. Home Assistant에는 아무것도 저장되지 않습니다. 기기가 깨어 있어야 합니다. 먼저 Bluetooth(전송) 버튼을 누르거나 측정을 하세요.",
+      "description": "지금 기기에 연결해 메모리에 저장된 모든 기록을 읽고 응답으로 돌려줍니다. Home Assistant에는 아무것도 저장하지 않습니다.",
       "fields": {
         "device_id": {
           "name": "기기",

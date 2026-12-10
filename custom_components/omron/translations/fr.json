@@ -695,7 +695,7 @@
       "message": "{model} n'offre pas de mémoire de mesures lisible."
     },
     "device_not_available": {
-      "message": "L'appareil {address} n'est pas à portée Bluetooth pour le moment. Réveillez-le avec son bouton Bluetooth (transfert) ou en effectuant une mesure, puis rappelez cette action."
+      "message": "Home Assistant ne voit pas l'appareil {address} en Bluetooth pour le moment. Réessayez lorsqu'il est à portée."
     },
     "session_busy": {
       "message": "Une session Bluetooth avec {address} est déjà en cours. Réessayez dans un instant."
@@ -707,7 +707,7 @@
       "message": "Échec de la lecture des mesures stockées : {error}"
     },
     "connect_failed": {
-      "message": "Impossible de se connecter à {address}. Réveillez l'appareil avec son bouton Bluetooth (transfert) ou en effectuant une mesure, puis rappelez cette action."
+      "message": "Impossible de se connecter à {address}. Réessayez dans un instant."
     },
     "session_refused": {
       "message": "{address} s'est connecté mais a refusé la session : {error}. Si cela persiste, l'appareil doit peut-être être appairé de nouveau : supprimez-le de Home Assistant puis ajoutez-le à nouveau."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Lire les mesures stockées",
-      "description": "Se connecte immédiatement à l'appareil, lit toutes les mesures enregistrées dans sa mémoire et les renvoie comme réponse. Rien n'est enregistré dans Home Assistant. L'appareil doit être réveillé : appuyez d'abord sur son bouton Bluetooth (transfert) ou effectuez une mesure.",
+      "description": "Se connecte immédiatement à l'appareil, lit tous les enregistrements stockés dans sa mémoire et les renvoie comme réponse. Rien n'est enregistré dans Home Assistant.",
       "fields": {
         "device_id": {
           "name": "Appareil",
