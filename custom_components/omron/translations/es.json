@@ -695,7 +695,7 @@
       "message": "{model} no ofrece una memoria de registros legible."
     },
     "device_not_available": {
-      "message": "El dispositivo {address} no está al alcance del Bluetooth ahora. Actívelo pulsando su botón Bluetooth (transferencia) o realizando una medición y vuelva a llamar a esta acción."
+      "message": "Home Assistant no ve el dispositivo {address} por Bluetooth en este momento. Vuelve a intentarlo cuando esté al alcance."
     },
     "session_busy": {
       "message": "Ya hay una sesión Bluetooth con {address} en curso. Inténtelo de nuevo en un momento."
@@ -707,7 +707,7 @@
       "message": "Falló la lectura de los registros almacenados: {error}"
     },
     "connect_failed": {
-      "message": "No se pudo conectar con {address}. Active el dispositivo pulsando su botón Bluetooth (transferencia) o realizando una medición y vuelva a llamar a esta acción."
+      "message": "No se pudo conectar con {address}. Vuelve a intentarlo en un momento."
     },
     "session_refused": {
       "message": "{address} se conectó pero rechazó la sesión: {error}. Si sigue ocurriendo, puede que haya que emparejar de nuevo el dispositivo: elimínelo de Home Assistant y vuelva a añadirlo."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Leer registros almacenados",
-      "description": "Se conecta ahora al dispositivo, lee todos los registros guardados en su memoria y los devuelve como respuesta. No se guarda nada en Home Assistant. El dispositivo debe estar activo: pulse su botón Bluetooth (transferencia) o realice una medición antes.",
+      "description": "Se conecta al dispositivo ahora, lee todos los registros guardados en su memoria y los devuelve como respuesta. No se guarda nada en Home Assistant.",
       "fields": {
         "device_id": {
           "name": "Dispositivo",

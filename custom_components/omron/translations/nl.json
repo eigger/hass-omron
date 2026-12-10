@@ -695,7 +695,7 @@
       "message": "{model} heeft geen leesbaar metingengeheugen."
     },
     "device_not_available": {
-      "message": "Apparaat {address} is nu niet binnen Bluetooth-bereik. Maak het wakker met de Bluetooth-knop (overdracht) of door een meting te doen en roep deze actie opnieuw aan."
+      "message": "Home Assistant ziet het apparaat {address} nu niet via Bluetooth. Probeer het opnieuw als het binnen bereik is."
     },
     "session_busy": {
       "message": "Er loopt al een Bluetooth-sessie met {address}. Probeer het zo opnieuw."
@@ -707,7 +707,7 @@
       "message": "Het lezen van de opgeslagen metingen is mislukt: {error}"
     },
     "connect_failed": {
-      "message": "Kon geen verbinding maken met {address}. Maak het apparaat wakker met de Bluetooth-knop (overdracht) of door een meting te doen en roep deze actie opnieuw aan."
+      "message": "Kan geen verbinding maken met {address}. Probeer het zo meteen opnieuw."
     },
     "session_refused": {
       "message": "{address} maakte verbinding maar weigerde de sessie: {error}. Blijft dit gebeuren, dan moet het apparaat mogelijk opnieuw worden gekoppeld: verwijder het uit Home Assistant en voeg het opnieuw toe."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Opgeslagen metingen lezen",
-      "description": "Maakt nu verbinding met het apparaat, leest alle metingen in het geheugen en geeft ze terug als antwoord. Er wordt niets opgeslagen in Home Assistant. Het apparaat moet wakker zijn: druk eerst op de Bluetooth-knop (overdracht) of doe een meting.",
+      "description": "Maakt nu verbinding met het apparaat, leest alle metingen die in het geheugen zijn opgeslagen en geeft ze terug als antwoord. Er wordt niets opgeslagen in Home Assistant.",
       "fields": {
         "device_id": {
           "name": "Apparaat",

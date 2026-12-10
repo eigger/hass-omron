@@ -695,7 +695,7 @@
       "message": "{model} har inget läsbart mätminne."
     },
     "device_not_available": {
-      "message": "Enheten {address} är inte inom Bluetooth-räckvidd just nu. Väck den med Bluetooth-knappen (överföring) eller genom att mäta och anropa sedan åtgärden igen."
+      "message": "Home Assistant ser inte enheten {address} via Bluetooth just nu. Försök igen när den är inom räckhåll."
     },
     "session_busy": {
       "message": "En Bluetooth-session med {address} pågår redan. Försök igen om en stund."
@@ -707,7 +707,7 @@
       "message": "Läsningen av lagrade mätningar misslyckades: {error}"
     },
     "connect_failed": {
-      "message": "Det gick inte att ansluta till {address}. Väck enheten med Bluetooth-knappen (överföring) eller genom att mäta och anropa sedan åtgärden igen."
+      "message": "Kunde inte ansluta till {address}. Försök igen om en stund."
     },
     "session_refused": {
       "message": "{address} anslöt men nekade sessionen: {error}. Om det fortsätter kan enheten behöva paras ihop igen: ta bort den från Home Assistant och lägg till den på nytt."
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "Läs lagrade mätningar",
-      "description": "Ansluter direkt till enheten, läser alla mätningar i dess minne och returnerar dem som svar. Inget sparas i Home Assistant. Enheten måste vara vaken: tryck först på dess Bluetooth-knapp (överföring) eller gör en mätning.",
+      "description": "Ansluter till enheten direkt, läser alla mätningar som finns sparade i dess minne och returnerar dem som svar. Inget sparas i Home Assistant.",
       "fields": {
         "device_id": {
           "name": "Enhet",

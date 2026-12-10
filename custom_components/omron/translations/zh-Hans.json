@@ -695,7 +695,7 @@
       "message": "{model} 没有可读取的记录存储。"
     },
     "device_not_available": {
-      "message": "设备 {address} 当前不在蓝牙范围内。请按下蓝牙（传输）按钮或进行一次测量来唤醒它，然后再次调用此操作。"
+      "message": "Home Assistant 目前无法通过蓝牙发现设备 {address}。请在设备处于范围内时重试。"
     },
     "session_busy": {
       "message": "与 {address} 的蓝牙会话正在进行中。请稍后重试。"
@@ -707,7 +707,7 @@
       "message": "读取已存储的记录失败：{error}"
     },
     "connect_failed": {
-      "message": "无法连接到 {address}。请按下蓝牙（传输）按钮或进行一次测量来唤醒设备，然后再次调用此操作。"
+      "message": "无法连接到 {address}。请稍后重试。"
     },
     "session_refused": {
       "message": "{address} 已连接，但拒绝了会话：{error}。如果持续出现，可能需要重新配对设备：请从 Home Assistant 中移除后重新添加。"
@@ -716,7 +716,7 @@
   "services": {
     "read_stored_records": {
       "name": "读取已存储的记录",
-      "description": "立即连接设备，读取其内存中存储的所有记录并作为响应返回。Home Assistant 中不会保存任何内容。设备必须处于唤醒状态：请先按下其蓝牙（传输）按钮或进行一次测量。",
+      "description": "立即连接设备，读取其内存中存储的所有记录并作为响应返回。不会在 Home Assistant 中保存任何内容。",
       "fields": {
         "device_id": {
           "name": "设备",
