@@ -161,6 +161,9 @@ async def establish_secure_session(
             write_timeout=WRITE_TIMEOUT_S,
             step="secure_session",
             response=True,
+            accept=lambda data: (
+                data.startswith(prefix) or _secure_error_frame_code(data) is not None
+            ),
         )
         if not response.startswith(prefix):
             error = _secure_error_frame_code(response)
