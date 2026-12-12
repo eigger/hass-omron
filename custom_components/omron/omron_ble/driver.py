@@ -429,15 +429,38 @@ class OmronDeviceDriver:
                 all_user_records.append([])
                 continue
             start_addr = self._config.user_start_addresses[user_idx]
-            total_bytes = (
-                self._config.per_user_records_count[user_idx]
-                * self._config.record_byte_size
-            )
+            record_size = self._config.record_byte_size
+            total_bytes = self._config.per_user_records_count[user_idx] * record_size
+            block_size = self._config.transmission_block_size
 
             try:
-                raw_data = await transport.memory.read_memory_range(
-                    start_addr, total_bytes, self._config.transmission_block_size
-                )
+                try:
+                    raw_data = await transport.memory.read_memory_range(
+                        start_addr, total_bytes, block_size
+                    )
+                except MemoryReadRefused as refused_in_range:
+                    raw_buf = bytearray(refused_in_range.partial_data)
+                    slot_offset = (len(raw_buf) // record_size) * record_size
+                    del raw_buf[slot_offset:]
+                    any_slot_read = bool(raw_buf)
+                    if block_size > record_size:
+                        while slot_offset < total_bytes:
+                            try:
+                                slot = await transport.memory.read_memory_range(
+                                    start_addr + slot_offset,
+                                    record_size,
+                                    record_size,
+                                )
+                            except MemoryReadRefused:
+                                break
+                            any_slot_read = True
+                            if not slot or all(b == 0xFF for b in slot):
+                                break
+                            raw_buf.extend(slot)
+                            slot_offset += len(slot)
+                    if not any_slot_read:
+                        raise refused_in_range
+                    raw_data = bytes(raw_buf)
             except MemoryReadRefused as refused:
                 _LOGGER.debug(
                     "User%d [%s] full scan: %s — skipping this user",
