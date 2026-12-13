@@ -65,9 +65,10 @@ class MemoryReadRefused(ConnectionError):
     record region does this on the HEM-7380T1.
     """
 
-    def __init__(self, address: int, code: int) -> None:
+    def __init__(self, address: int, code: int, *, partial_data: bytes = b"") -> None:
         self.address = address
         self.code = code
+        self.partial_data = partial_data
         super().__init__(
             f"Device refused the read at {address:#06x} with result code {code:#04x}"
         )
@@ -872,7 +873,16 @@ class MemoryProtocol:
         result = bytearray()
         while bytes_to_read > 0:
             chunk_size = min(bytes_to_read, block_size)
-            result += await self.read_memory_block(start_address, chunk_size)
+            try:
+                result += await self.read_memory_block(start_address, chunk_size)
+            except MemoryReadRefused as refused:
+                if result:
+                    raise MemoryReadRefused(
+                        refused.address,
+                        refused.code,
+                        partial_data=bytes(result),
+                    ) from refused
+                raise
             start_address += chunk_size
             bytes_to_read -= chunk_size
         return result

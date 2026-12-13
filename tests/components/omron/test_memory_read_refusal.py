@@ -91,3 +91,37 @@ class TestRefusedRead:
         assert session.memory._reply_ready.is_set()
         assert session.memory._last_reply_result_code == 0
         assert session.memory._last_reply_payload == payload
+
+    def test_read_memory_range_preserves_partial_data_on_refusal(self):
+        session = _session()
+        first_block = bytes(range(BLOCKSIZE))
+
+        async def block(address: int, blocksize: int) -> bytes:
+            assert blocksize == BLOCKSIZE
+            if address == ADDRESS:
+                return first_block
+            raise MemoryReadRefused(address, 0xE3)
+
+        session.memory.read_memory_block = AsyncMock(side_effect=block)
+
+        with pytest.raises(MemoryReadRefused) as caught:
+            asyncio.run(
+                session.memory.read_memory_range(ADDRESS, BLOCKSIZE * 2, BLOCKSIZE)
+            )
+
+        assert caught.value.address == ADDRESS + BLOCKSIZE
+        assert caught.value.code == 0xE3
+        assert caught.value.partial_data == first_block
+
+    def test_read_memory_range_leaves_partial_data_empty_on_first_block_refusal(self):
+        session = _session()
+        session.memory.read_memory_block = AsyncMock(
+            side_effect=MemoryReadRefused(ADDRESS, 0xE3)
+        )
+
+        with pytest.raises(MemoryReadRefused) as caught:
+            asyncio.run(
+                session.memory.read_memory_range(ADDRESS, BLOCKSIZE * 2, BLOCKSIZE)
+            )
+
+        assert caught.value.partial_data == b""

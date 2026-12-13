@@ -215,3 +215,100 @@ class TestLatestPerUserFallback:
         latest = asyncio.run(driver.get_latest_records_per_user(transport))
 
         assert latest == {1: indexed_user1}
+
+
+def _partial_refusal_scan(stored_slots: dict[int, bytearray], *, refuse_from_slot: int):
+    config = DeviceConfig(
+        model="HEM-7188T1-LEO",
+        endianness=Endianness.LITTLE,
+        user_start_addresses=[USER1_BASE],
+        per_user_records_count=[30],
+        record_byte_size=RECORD,
+        transmission_block_size=0x38,
+    )
+    driver = OmronDeviceDriver(config)
+    driver._now_func = lambda: dt.datetime(2026, 9, 21, 12, 0, 0)
+    transport = OmronDeviceSession(MagicMock(), config)
+    transport.unlock = AsyncMock()
+
+    region_bytes = bytearray(b"\xff" * (30 * RECORD))
+    for slot_idx, raw in stored_slots.items():
+        start = slot_idx * RECORD
+        region_bytes[start : start + RECORD] = raw
+
+    block_reads: list[tuple[int, int]] = []
+    refuse_byte_offset = refuse_from_slot * RECORD
+
+    async def fake_block(addr: int, size: int) -> bytes:
+        block_reads.append((addr, size))
+        offset = addr - USER1_BASE
+        if offset + size > refuse_byte_offset:
+            raise MemoryReadRefused(addr, 0xE3)
+        return bytes(region_bytes[offset : offset + size])
+
+    transport.memory.read_memory_block = AsyncMock(side_effect=fake_block)
+    return driver, transport, block_reads
+
+
+class TestPartialRefusalFallback:
+    def test_two_stored_records_when_unwritten_slot_refuses_0xe3(self):
+        driver, transport, block_reads = _partial_refusal_scan(
+            {
+                0: _record(dt.datetime(2026, 9, 21, 10, 0, 0), 133),
+                1: _record(dt.datetime(2026, 9, 21, 10, 5, 0), 128),
+            },
+            refuse_from_slot=2,
+        )
+        unread: dict[int, str] = {}
+
+        result = asyncio.run(driver.get_all_records(transport, unread=unread))
+
+        assert unread == {}
+        assert [r["sys"] for r in result[0]] == [133, 128]
+        assert block_reads == [
+            (USER1_BASE, 0x38),
+            (USER1_BASE, RECORD),
+            (USER1_BASE + RECORD, RECORD),
+            (USER1_BASE + 2 * RECORD, RECORD),
+        ]
+
+    def test_non_aligned_bulk_prefix_trims_to_slot_boundary(self):
+        driver, transport, block_reads = _partial_refusal_scan(
+            {
+                0: _record(dt.datetime(2026, 9, 21, 10, 0, 0), 121),
+                1: _record(dt.datetime(2026, 9, 21, 10, 5, 0), 122),
+                2: _record(dt.datetime(2026, 9, 21, 10, 10, 0), 123),
+                3: _record(dt.datetime(2026, 9, 21, 10, 15, 0), 124),
+            },
+            refuse_from_slot=4,
+        )
+        unread: dict[int, str] = {}
+
+        result = asyncio.run(driver.get_all_records(transport, unread=unread))
+
+        assert unread == {}
+        assert [r["sys"] for r in result[0]] == [121, 122, 123, 124]
+        assert block_reads == [
+            (USER1_BASE, 0x38),
+            (USER1_BASE + 0x38, 0x38),
+            (USER1_BASE + 3 * RECORD, RECORD),
+            (USER1_BASE + 4 * RECORD, RECORD),
+        ]
+
+    def test_empty_first_slot_with_refused_second_slot_is_not_marked_refused(self):
+        driver, transport, _ = _partial_refusal_scan({}, refuse_from_slot=1)
+        unread: dict[int, str] = {}
+
+        result = asyncio.run(driver.get_all_records(transport, unread=unread))
+
+        assert result == [[]]
+        assert unread == {}
+
+    def test_slot_zero_refusal_marks_user_unread_as_refused(self):
+        driver, transport, _ = _partial_refusal_scan({}, refuse_from_slot=0)
+        unread: dict[int, str] = {}
+
+        result = asyncio.run(driver.get_all_records(transport, unread=unread))
+
+        assert result == [[]]
+        assert unread == {1: "refused"}
