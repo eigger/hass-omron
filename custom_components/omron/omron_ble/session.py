@@ -448,22 +448,22 @@ class OmronDeviceSession:
                             addr,
                             exc,
                         )
-            if self._owns_connection and client.is_connected:
+            if self._owns_connection:
                 with self.trace.timed("disconnect"):
-                    try:
-                        async with asyncio.timeout(DISCONNECT_TIMEOUT_S):
-                            await self._await_peer_close(client, addr)
-                    except Exception as exc:
-                        _LOGGER.debug(
-                            "Waiting for peer close on %s failed: %s", addr, exc
-                        )
                     if client.is_connected:
                         try:
                             async with asyncio.timeout(DISCONNECT_TIMEOUT_S):
-                                await client.disconnect()
-                            disconnected = True
+                                await self._await_peer_close(client, addr)
                         except Exception as exc:
-                            _LOGGER.debug("Disconnect for %s failed: %s", addr, exc)
+                            _LOGGER.debug(
+                                "Waiting for peer close on %s failed: %s", addr, exc
+                            )
+                    try:
+                        async with asyncio.timeout(DISCONNECT_TIMEOUT_S):
+                            await client.disconnect()
+                        disconnected = True
+                    except Exception as exc:
+                        _LOGGER.debug("Disconnect for %s failed: %s", addr, exc)
         finally:
             self._client = None
             await self._release_pairing_agent()
