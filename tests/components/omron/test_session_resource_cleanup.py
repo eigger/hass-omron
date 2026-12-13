@@ -224,3 +224,36 @@ def test_bond_check_timeout_keeps_the_session_agent(monkeypatch):
 
     asyncio.run(run())
     assert paths == ["/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"]
+
+
+def test_aclose_disconnects_owned_client_after_peer_close():
+    client = _Client()
+    client.is_connected = False
+    session = OmronDeviceSession(
+        SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
+        get_device_config("HEM-7188T1-LEO"),
+    )
+    session._client = client
+
+    async def unexpected_wait(*_args):
+        pytest.fail("_await_peer_close must not run when already disconnected")
+
+    session._await_peer_close = unexpected_wait
+    asyncio.run(session.aclose())
+    assert client.disconnected is True
+    assert session._client is None
+
+
+def test_aclose_skips_disconnect_after_handoff():
+    client = _Client()
+    client.is_connected = False
+    session = OmronDeviceSession(
+        SimpleNamespace(address="AA:BB:CC:DD:EE:FF"),
+        get_device_config("HEM-7188T1-LEO"),
+    )
+    session._client = client
+    session.release_for_handoff()
+
+    asyncio.run(session.aclose())
+    assert client.disconnected is False
+    assert session._client is None

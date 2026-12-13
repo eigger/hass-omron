@@ -384,3 +384,41 @@ def test_system_auth_gives_up_after_the_timeout(monkeypatch):
     with pytest.raises(ConnectionError, match="did not complete"):
         run(session, bytes(range(16)))
     assert session._unlocked is False
+
+
+def test_exchange_accept_filter_ignores_stale_token_notifications():
+    session, _ = make_session(False)
+    orig_request = session._unlock_channel.request
+    accepts = []
+
+    async def recording_request(
+        uuid, packet, *, timeout, write_timeout, step, response, accept=None
+    ):
+        accepts.append((packet, accept))
+        return await orig_request(
+            uuid,
+            packet,
+            timeout=timeout,
+            write_timeout=write_timeout,
+            step=step,
+            response=response,
+            accept=accept,
+        )
+
+    session._unlock_channel.request = recording_request
+    run(session, bytes(range(16)))
+
+    expected_prefixes = [
+        (b"\x70\x05", b"\xf0\x85"),
+        (b"\x70\x06", b"\xf0\x86"),
+        (b"\xc0", b"\xc0"),
+    ]
+    assert len(accepts) == 3
+    for (packet, accept), (expected_packet, prefix) in zip(
+        accepts, expected_prefixes, strict=True
+    ):
+        assert packet == expected_packet
+        assert accept is not None
+        assert accept(b"\x91\x00\x01\x02\x03\x04") is False
+        assert accept(prefix) is True
+        assert accept(b"\xff\x26") is True
