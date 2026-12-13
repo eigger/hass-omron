@@ -728,22 +728,21 @@ class OmronDeviceDriver:
                     )
                     continue
             else:
-                # A 32-bit word in the index's byte order: the counter is its low
-                # 16 bits, the two above them are overflow/full flags.
-                index_seq = (
-                    int.from_bytes(
-                        index_bytes[seq_offset : seq_offset + 4],
-                        ptr_endian,
-                        signed=False,
-                    )
-                    & 0xFFFF
+                # A 16-bit counter at the offset, in the index's byte order,
+                # followed by a 16-bit flag word (0x8000 in HEM-6232T-E dumps,
+                # #350). Reading both as one 32-bit word picks the flags up
+                # on big-endian layouts, where the counter is the first half.
+                index_seq = int.from_bytes(
+                    index_bytes[seq_offset : seq_offset + 2],
+                    ptr_endian,
+                    signed=False,
                 )
             _LOGGER.debug(
                 "User%d [%s]: record counter word=%s -> seq=%d (last handled: %s)",
                 user,
                 self._config.model,
                 (
-                    bytes(index_bytes[seq_offset : seq_offset + 4]).hex()
+                    bytes(index_bytes[seq_offset : seq_offset + 2]).hex()
                     if seq_offset is not None
                     else latest_record["_record_id"].to_bytes(2, "big").hex()
                 ),

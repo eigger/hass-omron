@@ -151,7 +151,7 @@ def test_wrap_across_the_ring_end():
     assert _seqs(out) == [99, 100, 101, 102]
 
 
-def test_big_endian_counter_word_uses_its_low_sixteen_bits():
+def test_big_endian_counter_is_the_sixteen_bit_word_at_the_offset():
     config = _config()
     config.index_pointer_layout["endianness"] = "big"
     cuff = Cuff(config, newest=(0, 0))
@@ -159,7 +159,8 @@ def test_big_endian_counter_word_uses_its_low_sixteen_bits():
     transport = OmronDeviceSession(MagicMock(), config)
     index = bytearray(0x10)
     index[0:2] = (6).to_bytes(2, "big")  # cursor: next slot 6 -> newest slot 5
-    index[8:12] = (0xC0000000 | 6).to_bytes(4, "big")  # flags set, counter 6
+    index[8:10] = (6).to_bytes(2, "big")  # counter 6 ...
+    index[10:12] = (0xC000).to_bytes(2, "big")  # ... then its flag word
 
     async def memory(addr, size, block=0x10):
         if addr == INDEX_ADDR:
@@ -270,6 +271,90 @@ def test_only_the_listed_blood_pressure_profiles_opt_in():
         assert config.is_blood_pressure
         offsets = [u.get("latest_sequence_offset") for u in layout["users"]]
         assert offsets == [8, 12][: len(offsets)]
+
+
+# Real HEM-6232T-E index blocks (#350): two consecutive measurements.
+INDEX_6232_BEFORE = bytes.fromhex("80218000802180000021800000008000")
+INDEX_6232_AFTER = bytes.fromhex("80228000802280000022800000008000")
+RECORD_6232 = bytes.fromhex("5b781a4819d71b42000014006996")
+
+
+def _sync_6232(index, last):
+    config = get_device_config("HEM-6232T-E")
+    driver = OmronDeviceDriver(config)
+    transport = OmronDeviceSession(MagicMock(), config)
+    reads: list[int] = []
+
+    async def memory(addr, size, block=0x10):
+        reads.append(addr)
+        return bytearray(index if addr == 0x0260 else RECORD_6232)
+
+    transport.memory.read_memory_range = AsyncMock(side_effect=memory)
+    out = asyncio.run(driver.get_records_since(transport, last, max_reads=30))
+    return out, reads
+
+
+def test_hem_6232t_baseline_reads_the_counter_not_the_flag_word():
+    out, reads = _sync_6232(INDEX_6232_BEFORE, {})
+    assert out[1].next_seq == 33 and out[1].index_seq == 33
+    assert out[1].records == []
+    assert out[2].next_seq == 0
+    assert reads == [0x0260]
+
+
+def test_hem_6232t_detects_the_next_measurement():
+    out, reads = _sync_6232(INDEX_6232_AFTER, {1: 33, 2: 0})
+    assert out[1].index_seq == 34 and out[1].next_seq == 34
+    assert len(out[1].records) == 1
+    assert reads == [0x0260, 0x02E8 + 33 * 0x0E]
+    assert out[2].records == []
+
+
+def _big_endian_profiles():
+    from custom_components.omron.omron_ble.device_catalog import (
+        CANONICAL_DEVICE_PROFILES,
+    )
+
+    return sorted(
+        model
+        for model, config in CANONICAL_DEVICE_PROFILES.items()
+        if config.index_pointer_layout
+        and str(config.index_pointer_layout.get("endianness")) == "big"
+        and any(
+            u.get("latest_sequence_offset") is not None
+            for u in config.index_pointer_layout["users"]
+        )
+    )
+
+
+def test_big_endian_profiles_with_a_counter_are_covered():
+    assert {"HEM-6232T", "HEM-7530T", "HEM-6161T", "HEM-7136T"} <= set(
+        _big_endian_profiles()
+    )
+
+
+@pytest.mark.parametrize("model", _big_endian_profiles())
+def test_big_endian_profiles_read_the_counter_word_high_byte_first(model):
+    from custom_components.omron.omron_ble.device_catalog import (
+        CANONICAL_DEVICE_PROFILES,
+    )
+
+    config = CANONICAL_DEVICE_PROFILES[model]
+    layout = config.index_pointer_layout
+    index = bytearray(layout["index_region_byte_size"])
+    expected = {}
+    for i, user in enumerate(layout["users"]):
+        off = user.get("latest_sequence_offset")
+        if off is None:
+            continue
+        expected[i + 1] = 0x0100 + 0x21 + i
+        index[off : off + 2] = expected[i + 1].to_bytes(2, "big")
+        index[off + 2 : off + 4] = (0x8000).to_bytes(2, "big")
+    driver = OmronDeviceDriver(config)
+    transport = OmronDeviceSession(MagicMock(), config)
+    transport.memory.read_memory_range = AsyncMock(return_value=bytearray(index))
+    out = asyncio.run(driver.get_records_since(transport, {}, max_reads=30))
+    assert {u: r.next_seq for u, r in out.items()} == expected
 
 
 def test_sequence_field_outside_the_index_region_is_rejected():
