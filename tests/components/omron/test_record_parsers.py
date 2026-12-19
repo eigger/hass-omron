@@ -53,6 +53,35 @@ class TestParseHbf32:
         assert record["body_fat"] == 55.0
         assert record["skeletal_muscle"] == 45.0
 
+    @staticmethod
+    def _imperial_record(first_weight: int, unit_byte: int) -> bytearray:
+        # The #239 record (128.3 kg) with its first weight copy rewritten in
+        # 0.2 lb steps, as a scale set to lb or st stores it (#358).
+        raw = bytearray.fromhex(
+            "a06c5b948a6c401a6327503a6d290e1f1255324612b4c0000019a060ffff9e61"
+        )
+        value = int.from_bytes(raw, "big")
+        shift = len(raw) * 8 - 12
+        value = (value & ~(0xFFF << shift)) | (first_weight << shift)
+        raw[:] = value.to_bytes(len(raw), "big")
+        raw[23] = unit_byte
+        return raw
+
+    def test_imperial_record_reads_weight_from_kg_copy(self):
+        # 128.3 kg = 282.85 lb -> 1414 steps of 0.2 lb.
+        record = parse_hbf_32(self._imperial_record(1414, 0x01), "big")
+
+        assert record["weight"] == 128.3
+
+    def test_mismatched_copies_without_imperial_flag_are_rejected(self):
+        with pytest.raises(ValueError, match="do not match"):
+            parse_hbf_32(self._imperial_record(1414, 0x00), "big")
+
+    def test_imperial_copies_that_disagree_are_rejected(self):
+        # 1420 steps = 284.0 lb = 128.82 kg, 0.5 kg off the kg copy.
+        with pytest.raises(ValueError, match="do not match"):
+            parse_hbf_32(self._imperial_record(1420, 0x01), "big")
+
 
 class TestParseClassicVital14:
     def test_slot13_hem7142t2(self):
