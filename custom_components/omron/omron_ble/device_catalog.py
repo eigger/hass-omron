@@ -1462,6 +1462,9 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         index_pointer_layout={
             "index_region_byte_size": 0x18,
             "endianness": "little",
+            # TruRead stores each session as three pos=1/2/3 slots and shows
+            # only their average (#58, #193, #359).
+            "truread_sequence": True,
             "users": [
                 {
                     "write_cursor_offset": 0x00,
