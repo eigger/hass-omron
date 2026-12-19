@@ -334,10 +334,21 @@ def parse_hbf_32(data: bytes | bytearray, _endianness: str) -> dict[str, Any]:
 
     weight_raw = field(0, 12)
     duplicate_weight = field(208, 12)
-    if weight_raw != duplicate_weight:
-        raise ValueError("HBF record weight copies do not match")
-    # HBF-222T stores weight in 0.05 kg steps (not 0.1 kg steps).
+       
+    # Metric records contain two equal weights in 0.05 kg steps.
     weight = round(weight_raw * 0.05, 2)
+    if weight_raw != duplicate_weight:
+        # Imperial records may store the first weight in 0.2 lb
+        # steps while the second remains in 0.05 kg steps.
+        imperial_weight_kg = weight_raw * 0.2 * 0.45359237
+        metric_weight_kg = duplicate_weight * 0.05
+        if (
+            data[23] != 0x01
+            or abs(imperial_weight_kg - metric_weight_kg) > 0.1
+        ):
+            raise ValueError("HBF record weight copies do not match")
+        weight = round(metric_weight_kg, 2)
+    
     if not 2 <= weight <= 300:
         raise ValueError("HBF record weight is outside a plausible range")
 
