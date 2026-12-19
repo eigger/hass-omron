@@ -318,6 +318,13 @@ def parse_weight_16(data: bytes | bytearray, endianness: str) -> dict[str, Any]:
     return record
 
 
+_LB_TO_KG = 0.45359237
+# Byte 23 of an HBF record is 0x01 when the scale displays lb or st.
+_HBF_UNIT_IMPERIAL = 0x01
+# 0.2 lb and 0.05 kg rounding together differ by at most ~0.07 kg.
+_HBF_IMPERIAL_TOLERANCE_KG = 0.1
+
+
 def parse_hbf_32(data: bytes | bytearray, _endianness: str) -> dict[str, Any]:
     """Decode one 32-byte HBF-222T body-composition record.
 
@@ -332,12 +339,19 @@ def parse_hbf_32(data: bytes | bytearray, _endianness: str) -> dict[str, Any]:
         shift = len(data) * 8 - start_bit - bit_size
         return (value >> shift) & ((1 << bit_size) - 1)
 
-    weight_raw = field(0, 12)
-    duplicate_weight = field(208, 12)
-    if weight_raw != duplicate_weight:
-        raise ValueError("HBF record weight copies do not match")
-    # HBF-222T stores weight in 0.05 kg steps (not 0.1 kg steps).
-    weight = round(weight_raw * 0.05, 2)
+    # The second weight copy is always in 0.05 kg steps. The first copy
+    # matches it on scales set to kg; on scales set to lb or st (byte 23 ==
+    # _HBF_UNIT_IMPERIAL) it is in 0.2 lb steps instead (#358).
+    first_weight = field(0, 12)
+    kg_weight = field(208, 12)
+    weight = round(kg_weight * 0.05, 2)
+    if first_weight != kg_weight:
+        first_weight_kg = first_weight * 0.2 * _LB_TO_KG
+        if (
+            data[23] != _HBF_UNIT_IMPERIAL
+            or abs(first_weight_kg - weight) > _HBF_IMPERIAL_TOLERANCE_KG
+        ):
+            raise ValueError("HBF record weight copies do not match")
     if not 2 <= weight <= 300:
         raise ValueError("HBF record weight is outside a plausible range")
 
