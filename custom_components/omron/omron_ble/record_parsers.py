@@ -112,14 +112,8 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     record["mov"] = (flags1 >> 15) & 0x01
     second = min(flags2 & 0x3F, 59)
     minute = min((flags2 >> 6) & 0x3F, 59)
-    # flags2 bits: 12=Cuff, 14-15=Position. Bit 13 is left undecoded.
-    #
-    # It used to be read as a low-battery flag, and that was never right.
-    # Reference memory maps for 244 model variants define no field there, and
-    # on the AFib cuffs (7191T1/7196T1/7376T1/7380T1/7386T1) the bit belongs to
-    # the AFib/validity group -- the likeliest reading, though not confirmed:
-    # every real record captured so far has it clear, so nothing observed
-    # distinguishes the candidates.
+    # flags2 bits: 12=Cuff, 14-15=Position. Bit 13 is left undecoded here; the
+    # AFib profiles read it in parse_classic_vital_14_afib (#362).
     #
     # No battery field is known elsewhere in this layout. Byte 12 bit 2 is the
     # experimental exception for the HEM-7386T1 family (#276) and the HEM-7150T
@@ -168,6 +162,23 @@ def parse_classic_vital_14_low_battery(
     # connect app reports its low battery (#334), but the bit is unconfirmed there.
     if len(data) >= 13:
         record["low_battery"] = (data[12] >> 2) & 0x01
+    return record
+
+
+def parse_classic_vital_14_afib(
+    data: bytes | bytearray, endianness: str
+) -> dict[str, Any]:
+    """Classic 14-byte layout plus the possible-AFib flag (#362).
+
+    flags2 bit 13 is inferred to be the flag; no real record with it set has
+    been seen yet. While it is set, the IHB and movement bits read as 0.
+    """
+    record = parse_classic_vital_14(data, endianness)
+    flags2 = data[6] | (data[7] << 8)
+    record["afib"] = (flags2 >> 13) & 0x01
+    if record["afib"]:
+        record["ihb"] = 0
+        record["mov"] = 0
     return record
 
 
@@ -398,6 +409,7 @@ _PRESSURE_FLAGS_BY_PARSER: dict[str, tuple[str, ...]] = {
     "classic_vital_14_bitpacked": _PRESSURE_FLAGS_ALL,
     "classic_vital_14_6232_family": _PRESSURE_FLAGS_ALL,
     "classic_vital_14_low_battery": _PRESSURE_FLAGS_ALL,
+    "classic_vital_14_afib": (*_PRESSURE_FLAGS_ALL, "possible_afib"),
     "classic_vital_24_heartguide": _PRESSURE_FLAGS_ALL,
     "classic_vital_16_6401_family": ("irregular_pulse", "body_movement"),
 }

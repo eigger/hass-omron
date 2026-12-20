@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Oregelbunden puls"
       },
+      "possible_afib": {
+        "name": "Möjligt förmaksflimmer"
+      },
       "improper_position": {
         "name": "Fel ställning"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Oregelbunden puls ({user})"
       },
+      "possible_afib_user": {
+        "name": "Möjligt förmaksflimmer ({user})"
+      },
       "improper_position_user": {
         "name": "Fel ställning ({user})"
       },
       "user_irregular_pulse": {
         "name": "Oregelbunden puls"
+      },
+      "user_possible_afib": {
+        "name": "Möjligt förmaksflimmer"
       },
       "user_body_movement": {
         "name": "Kroppsrörelse"

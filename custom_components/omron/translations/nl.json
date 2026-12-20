@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Onregelmatige pols"
       },
+      "possible_afib": {
+        "name": "Mogelijk atriumfibrilleren"
+      },
       "improper_position": {
         "name": "Verkeerde houding"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Onregelmatige pols ({user})"
       },
+      "possible_afib_user": {
+        "name": "Mogelijk atriumfibrilleren ({user})"
+      },
       "improper_position_user": {
         "name": "Verkeerde houding ({user})"
       },
       "user_irregular_pulse": {
         "name": "Onregelmatige pols"
+      },
+      "user_possible_afib": {
+        "name": "Mogelijk atriumfibrilleren"
       },
       "user_body_movement": {
         "name": "Lichaamsbeweging"

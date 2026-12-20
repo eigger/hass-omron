@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Irregular Pulse"
       },
+      "possible_afib": {
+        "name": "Possible AFib"
+      },
       "improper_position": {
         "name": "Improper Position"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Irregular Pulse ({user})"
       },
+      "possible_afib_user": {
+        "name": "Possible AFib ({user})"
+      },
       "improper_position_user": {
         "name": "Improper Position ({user})"
       },
       "user_irregular_pulse": {
         "name": "Irregular Pulse"
+      },
+      "user_possible_afib": {
+        "name": "Possible AFib"
       },
       "user_body_movement": {
         "name": "Body Movement"

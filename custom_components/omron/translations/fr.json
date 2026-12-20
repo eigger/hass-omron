@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Pouls irrégulier"
       },
+      "possible_afib": {
+        "name": "Fibrillation auriculaire possible"
+      },
       "improper_position": {
         "name": "Mauvaise position"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Pouls irrégulier ({user})"
       },
+      "possible_afib_user": {
+        "name": "Fibrillation auriculaire possible ({user})"
+      },
       "improper_position_user": {
         "name": "Mauvaise position ({user})"
       },
       "user_irregular_pulse": {
         "name": "Pouls irrégulier"
+      },
+      "user_possible_afib": {
+        "name": "Fibrillation auriculaire possible"
       },
       "user_body_movement": {
         "name": "Mouvement du corps"

@@ -27,6 +27,7 @@ Moved from the main README (detailed reference).
   - **Cuff Fit**: `On` (problem) indicates the cuff was **too loose** (improper fit); `Off` means it fitted properly.
   - **Body Movement**: `On` indicates that movement was detected during the measurement.
   - **Irregular Pulse**: `On` indicates that an irregular heart rhythm was detected.
+  - **Possible AFib**: `On` indicates the monitor flagged the measurement as a possible atrial fibrillation (HEM-7380T1, HEM-7191T1 and HEM-7196T1 profiles). While it is `On`, **Irregular Pulse** and **Body Movement** read `Off` for that measurement. A TruRead average is `On` if any of its three readings was flagged (#362).
   - **Improper Position**: `On` indicates the device was not at heart level (wrist models).
   - **Low Battery**: HEM-7386T1 family (HEM-7381T1-AZ, HEM-7382T1, HEM-7382T1-AZAZ, HEM-7386T1, HEM-7386T1-AJF3, HEM-7388T1-AJF3) and HEM-7150T family (HEM-7150T, HEM-7150T-CA, HEM-7150T-Z, HEM-7153T_ASH, HEM-7156T and its variants). `On` indicates the low-battery bit was set in the newest stored record.
     The bit is undocumented and unconfirmed (#276; for the HEM-7150T family only inferred from the OMRON connect app's low-battery notice, #334). One sensor for the cuff, updated whenever any user's measurement is read.
@@ -90,7 +91,7 @@ A poll normally surfaces only the newest reading. On the models listed below, th
   | `measured_at` | time of the reading with your time zone applied |
   | `device_time` | the cuff's own clock reading, unmodified |
   | `sys`, `dia`, `bpm` | the reading (blood pressure monitors) |
-  | `irregular_pulse`, `body_movement`, `cuff_loose`, `improper_position` | status flags (`cuff_loose` is true when the cuff was too loose); blood pressure monitors only |
+  | `irregular_pulse`, `body_movement`, `cuff_loose`, `improper_position`, `possible_afib` | status flags (`cuff_loose` is true when the cuff was too loose; `possible_afib` is `null` on models without it); blood pressure monitors only |
   | `weight`, `body_fat`, `skeletal_muscle`, `visceral_fat`, `basal_metabolic_rate`, `bmi` | the reading (HBF-222T scale); a composition value is `null` when the scale gave none |
 
 - Setting this up (or turning it on) never replays what is already in the cuff: it starts from the next reading. Up to 30 readings per user are read per poll; a longer backlog is read over the next polls. Readings the cuff overwrote before a poll can no longer be recovered, and a warning says how many.

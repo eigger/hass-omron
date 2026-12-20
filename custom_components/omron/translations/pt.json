@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Pulso irregular"
       },
+      "possible_afib": {
+        "name": "Possível fibrilação atrial"
+      },
       "improper_position": {
         "name": "Posição incorreta"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Pulso irregular ({user})"
       },
+      "possible_afib_user": {
+        "name": "Possível fibrilação atrial ({user})"
+      },
       "improper_position_user": {
         "name": "Posição incorreta ({user})"
       },
       "user_irregular_pulse": {
         "name": "Pulso irregular"
+      },
+      "user_possible_afib": {
+        "name": "Possível fibrilação atrial"
       },
       "user_body_movement": {
         "name": "Movimento do corpo"

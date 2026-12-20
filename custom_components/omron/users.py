@@ -70,9 +70,14 @@ STORE_VERSION = 1
 # Values of a measurement that identify it, and that the event carries.
 _SCALE_VALUES = ("weight",)
 _PRESSURE_VALUES = ("sys", "dia", "bpm", "irregular_pulse", "body_movement")
-# What a cuff user's last values keep: the event's values plus the two flags the
-# user's binary sensors show (the event is left as it was).
-_PRESSURE_STORED = (*_PRESSURE_VALUES, "cuff_loose", "improper_position")
+# What a cuff user's last values keep: the event's values plus the other flags
+# the user's binary sensors show (the event is left as it was).
+_PRESSURE_STORED = (
+    *_PRESSURE_VALUES,
+    "cuff_loose",
+    "improper_position",
+    "possible_afib",
+)
 # A record the device says was taken this long before the first user was
 # registered still counts as taken after it: the device clock and Home
 # Assistant's rarely agree to the second.

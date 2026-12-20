@@ -91,6 +91,11 @@ POLL_BINARY_SENSOR_DESCRIPTIONS = {
         device_class=BinarySensorDeviceClass.PROBLEM,
         icon="mdi:heart-multiple",
     ),
+    OmronExtendedBinarySensorDeviceClass.POSSIBLE_AFIB: BinarySensorEntityDescription(
+        key=OmronExtendedBinarySensorDeviceClass.POSSIBLE_AFIB,
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        icon="mdi:heart-pulse",
+    ),
     OmronExtendedBinarySensorDeviceClass.IMPROPER_POSITION: BinarySensorEntityDescription(
         key=OmronExtendedBinarySensorDeviceClass.IMPROPER_POSITION,
         device_class=BinarySensorDeviceClass.PROBLEM,
@@ -107,6 +112,7 @@ _RESTORE_STATUS_FLAG_BASES = (
     OmronExtendedBinarySensorDeviceClass.BODY_MOVEMENT.value,
     OmronExtendedBinarySensorDeviceClass.CUFF_FIT.value,
     OmronExtendedBinarySensorDeviceClass.IRREGULAR_PULSE.value,
+    OmronExtendedBinarySensorDeviceClass.POSSIBLE_AFIB.value,
     OmronExtendedBinarySensorDeviceClass.IMPROPER_POSITION.value,
 )
 # Device-level flags: one entity, no per-user suffix.
@@ -528,6 +534,11 @@ _USER_FLAGS = {
         "irregular_pulse",
         "irregular_pulse",
         OmronExtendedBinarySensorDeviceClass.IRREGULAR_PULSE,
+    ),
+    "possible_afib": _UserFlag(
+        "possible_afib",
+        "possible_afib",
+        OmronExtendedBinarySensorDeviceClass.POSSIBLE_AFIB,
     ),
     "body_movement": _UserFlag(
         "body_movement",

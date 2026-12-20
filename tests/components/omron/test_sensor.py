@@ -488,6 +488,7 @@ async def test_advertisement_flag_in_the_registry_does_not_break_setup(
         "body_movement",
         "cuff_fit",
         "irregular_pulse",
+        "possible_afib",
         "improper_position",
     ],
 )

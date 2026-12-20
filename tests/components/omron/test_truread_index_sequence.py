@@ -266,3 +266,61 @@ class TestCatalogOptIn:
             assert not get_device_config(model).index_pointer_layout.get(
                 "truread_sequence"
             )
+
+
+def _afib_candidates(afibs, ihbs=(1, 1, 1)):
+    base = dt.datetime(2026, 9, 20, 9, 0, 0)
+    out = []
+    for i, (afib, ihb) in enumerate(zip(afibs, ihbs)):
+        pos = 3 - i
+        out.append(
+            (
+                0,
+                {
+                    "sys": 120,
+                    "dia": 80,
+                    "bpm": 70,
+                    "pos": pos,
+                    "datetime": base - dt.timedelta(minutes=i),
+                    "afib": afib,
+                    "ihb": ihb,
+                    "mov": 1,
+                },
+            )
+        )
+    return out
+
+
+def _average(candidates):
+    driver = OmronDeviceDriver.__new__(OmronDeviceDriver)
+    driver._config = get_device_config("HEM-7380T1")
+    return driver._truread_average(candidates)
+
+
+def test_truread_average_afib_is_or_of_the_three_slots():
+    # Only the oldest slot (pos=1) has the flag.
+    avg = _average(_afib_candidates((0, 0, 1)))
+
+    assert avg["afib"] == 1
+    assert avg["ihb"] == 0
+    assert avg["mov"] == 0
+    assert [d["afib"] for d in avg["truread_details"]] == [1, 0, 0]
+
+
+def test_truread_average_without_afib_keeps_ihb_and_mov():
+    avg = _average(_afib_candidates((0, 0, 0)))
+
+    assert avg["afib"] == 0
+    assert avg["ihb"] == 1
+    assert avg["mov"] == 1
+
+
+def test_truread_average_without_afib_key_leaves_it_out():
+    candidates = _afib_candidates((0, 0, 0))
+    for _, record in candidates:
+        del record["afib"]
+
+    avg = _average(candidates)
+
+    assert "afib" not in avg
+    assert all(d["afib"] is None for d in avg["truread_details"])
