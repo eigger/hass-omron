@@ -123,8 +123,7 @@ class TestParseClassicVital14:
         assert slot13["_record_id"] - slot7["_record_id"] == 13 - 7
 
     def test_no_battery_field(self):
-        # flags2 bit 13 is not a battery flag on any model — no known memory map
-        # defines a field there, so the parser must not invent one.
+        # flags2 bit 13 is not a battery flag; the parser must not invent one.
         record = parse_classic_vital_14(
             bytes.fromhex("6558541a331ade1800004c00ba00"), endianness="little"
         )

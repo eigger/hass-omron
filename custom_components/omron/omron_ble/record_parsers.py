@@ -117,12 +117,10 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     #
     # No battery field is known elsewhere in this layout. Byte 12 bit 2 is the
     # experimental exception for the HEM-7386T1 family (#276) and the HEM-7150T
-    # family (#334); see parse_classic_vital_14_low_battery. The OMRON connect
-    # app does notify "battery is low" for some monitors (HEM-7156T, #334), but
-    # no battery key is known in its BLE library or measurement model, and the
-    # standard Blood Pressure Measurement Status this layout mirrors has no
-    # battery bit. Other devices may report one through the standard Battery
-    # Level characteristic, which few of these carry.
+    # family (#334); see parse_classic_vital_14_low_battery. The standard Blood
+    # Pressure Measurement Status this layout mirrors has no battery bit. Other
+    # devices may report one through the standard Battery Level characteristic,
+    # which few of these carry.
     record["cuff"] = (flags2 >> 12) & 0x01
     record["pos"] = (flags2 >> 14) & 0x03
 
@@ -158,8 +156,8 @@ def parse_classic_vital_14_low_battery(
     """Classic 14-byte layout plus the experimental low-battery bit."""
     record = parse_classic_vital_14(data, endianness)
     # HEM-7386T1 family: byte 12 bit 2 was set on records taken with the low-battery
-    # symbol showing (#276). The HEM-7150T family shares the layout and the OMRON
-    # connect app reports its low battery (#334), but the bit is unconfirmed there.
+    # symbol showing (#276). The HEM-7150T family shares the layout, but the bit
+    # is unconfirmed there (#334).
     if len(data) >= 13:
         record["low_battery"] = (data[12] >> 2) & 0x01
     return record
