@@ -88,6 +88,7 @@ class ExtendedBinarySensorDeviceClass(BaseDeviceClass):
     BODY_MOVEMENT = "body_movement"
     CUFF_FIT = "cuff_fit"
     IRREGULAR_PULSE = "irregular_pulse"
+    POSSIBLE_AFIB = "possible_afib"
     IMPROPER_POSITION = "improper_position"
     LOW_BATTERY = "low_battery"
     FORCED_TRANSFER = "forced_transfer"

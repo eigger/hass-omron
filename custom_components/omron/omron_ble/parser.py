@@ -812,6 +812,8 @@ class OmronBluetoothDeviceData(BluetoothData):
         status_flags = dict(record.get("status_flags") or {})
         if "ihb" in record and "irregular_pulse" not in status_flags:
             status_flags["irregular_pulse"] = bool(record["ihb"])
+        if "afib" in record and "possible_afib" not in status_flags:
+            status_flags["possible_afib"] = bool(record["afib"])
         if "mov" in record and "body_movement" not in status_flags:
             status_flags["body_movement"] = bool(record["mov"])
         if "cuff" in record and "cuff_fit" not in status_flags:
@@ -832,6 +834,7 @@ class OmronBluetoothDeviceData(BluetoothData):
                 ("body_movement", ExtendedBinarySensorDeviceClass.BODY_MOVEMENT),
                 ("cuff_fit", ExtendedBinarySensorDeviceClass.CUFF_FIT),
                 ("irregular_pulse", ExtendedBinarySensorDeviceClass.IRREGULAR_PULSE),
+                ("possible_afib", ExtendedBinarySensorDeviceClass.POSSIBLE_AFIB),
                 (
                     "improper_position",
                     ExtendedBinarySensorDeviceClass.IMPROPER_POSITION,
@@ -1069,6 +1072,7 @@ class OmronBluetoothDeviceData(BluetoothData):
                     "bpm": record.get("bpm"),
                     "irregular_pulse": bool(record["ihb"]) if "ihb" in record else None,
                     "body_movement": bool(record["mov"]) if "mov" in record else None,
+                    "possible_afib": bool(record["afib"]) if "afib" in record else None,
                     # The record's bit is set for a correctly wrapped cuff.
                     "cuff_loose": not bool(record["cuff"])
                     if "cuff" in record

@@ -21,6 +21,7 @@ from .model_aliases import AMBIGUOUS_MODEL_NAMES, MODEL_NUMBER_ALIASES
 from .record_parsers import (
     parse_classic_vital_14,
     parse_classic_vital_14_6232_family,
+    parse_classic_vital_14_afib,
     parse_classic_vital_14_low_battery,
     parse_classic_vital_14_bitpacked,
     parse_classic_vital_16_6401_family,
@@ -92,6 +93,8 @@ class RecordParser(StrEnum):
     CLASSIC_VITAL_14_6232_FAMILY = "classic_vital_14_6232_family"
     # Classic 14-byte layout plus the experimental low-battery bit (#276, #334).
     CLASSIC_VITAL_14_LOW_BATTERY = "classic_vital_14_low_battery"
+    # Classic 14-byte layout plus the possible-AFib flag (#362).
+    CLASSIC_VITAL_14_AFIB = "classic_vital_14_afib"
     CLASSIC_VITAL_24_HEARTGUIDE = "classic_vital_24_heartguide"
     WEIGHT_16 = "weight_16"
     HBF_32 = "hbf_32"
@@ -536,6 +539,7 @@ class DeviceConfig:
             RecordParser.CLASSIC_VITAL_14_BITPACKED: parse_classic_vital_14_bitpacked,
             RecordParser.CLASSIC_VITAL_14_6232_FAMILY: parse_classic_vital_14_6232_family,
             RecordParser.CLASSIC_VITAL_14_LOW_BATTERY: parse_classic_vital_14_low_battery,
+            RecordParser.CLASSIC_VITAL_14_AFIB: parse_classic_vital_14_afib,
             RecordParser.CLASSIC_VITAL_24_HEARTGUIDE: parse_classic_vital_24_heartguide,
             RecordParser.WEIGHT_16: parse_weight_16,
             RecordParser.HBF_32: parse_hbf_32,

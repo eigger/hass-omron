@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Unregelmäßiger Puls"
       },
+      "possible_afib": {
+        "name": "Mögliches Vorhofflimmern"
+      },
       "improper_position": {
         "name": "Falsche Haltung"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Unregelmäßiger Puls ({user})"
       },
+      "possible_afib_user": {
+        "name": "Mögliches Vorhofflimmern ({user})"
+      },
       "improper_position_user": {
         "name": "Falsche Haltung ({user})"
       },
       "user_irregular_pulse": {
         "name": "Unregelmäßiger Puls"
+      },
+      "user_possible_afib": {
+        "name": "Mögliches Vorhofflimmern"
       },
       "user_body_movement": {
         "name": "Körperbewegung"

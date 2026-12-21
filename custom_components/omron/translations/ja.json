@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "不規則脈"
       },
+      "possible_afib": {
+        "name": "心房細動の可能性"
+      },
       "improper_position": {
         "name": "姿勢不良"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "不規則脈 ({user})"
       },
+      "possible_afib_user": {
+        "name": "心房細動の可能性 ({user})"
+      },
       "improper_position_user": {
         "name": "姿勢不良 ({user})"
       },
       "user_irregular_pulse": {
         "name": "不規則脈"
+      },
+      "user_possible_afib": {
+        "name": "心房細動の可能性"
       },
       "user_body_movement": {
         "name": "体動"

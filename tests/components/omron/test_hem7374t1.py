@@ -29,7 +29,7 @@ def test_model_names_resolve_without_falling_back_to_default(model):
     assert config.connect_type == ConnectType.WLD3_0
     assert config.host_pairing_mode == HostPairingMode.OS_BONDING
     assert config.unlock_mode == UnlockMode.TOKEN_KEY
-    assert config.record_parser == RecordParser.CLASSIC_VITAL_14
+    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_AFIB
     assert config.user_start_addresses == [0x01C4, 0x0804]
     assert config.per_user_records_count == [100, 100]
     assert config.record_byte_size == 16

@@ -104,6 +104,7 @@ def test_the_flag_table_matches_what_the_record_parsers_decode() -> None:
     assert RecordParser.CLASSIC_VITAL_16_6401_FAMILY in by_parser
     keys_of = {"ihb": "irregular_pulse", "mov": "body_movement"}
     keys_of |= {"cuff": "cuff_loose", "pos": "improper_position"}
+    keys_of |= {"afib": "possible_afib"}
     for parser, config in by_parser.items():
         record = config.parse_record(_sample(parser))
         decoded = {name for key, name in keys_of.items() if key in record}

@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Nieregularne tętno"
       },
+      "possible_afib": {
+        "name": "Możliwe migotanie przedsionków"
+      },
       "improper_position": {
         "name": "Nieprawidłowa pozycja"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Nieregularne tętno ({user})"
       },
+      "possible_afib_user": {
+        "name": "Możliwe migotanie przedsionków ({user})"
+      },
       "improper_position_user": {
         "name": "Nieprawidłowa pozycja ({user})"
       },
       "user_irregular_pulse": {
         "name": "Nieregularne tętno"
+      },
+      "user_possible_afib": {
+        "name": "Możliwe migotanie przedsionków"
       },
       "user_body_movement": {
         "name": "Ruch ciała"

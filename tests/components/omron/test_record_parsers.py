@@ -8,10 +8,13 @@ import datetime
 
 import pytest
 
+from custom_components.omron.omron_ble.devices import RecordParser, get_device_config
 from custom_components.omron.omron_ble.record_parsers import (
     parse_classic_vital_14,
+    parse_classic_vital_14_afib,
     parse_classic_vital_14_bitpacked,
     parse_hbf_32,
+    recorded_pressure_flags,
 )
 
 
@@ -120,8 +123,7 @@ class TestParseClassicVital14:
         assert slot13["_record_id"] - slot7["_record_id"] == 13 - 7
 
     def test_no_battery_field(self):
-        # flags2 bit 13 is not a battery flag on any model — no known memory map
-        # defines a field there, so the parser must not invent one.
+        # flags2 bit 13 is not a battery flag; the parser must not invent one.
         record = parse_classic_vital_14(
             bytes.fromhex("6558541a331ade1800004c00ba00"), endianness="little"
         )
@@ -230,22 +232,66 @@ class TestParseClassicVital24Heartguide:
             parse_classic_vital_24_heartguide(raw, endianness="little")
 
 
-def test_flags2_bit_13_is_not_decoded():
-    """저전압으로 읽던 비트다. 무엇인지 모르므로 아무 이름도 붙이지 않는다.
+def _flags_record(*, bit13: bool, ihb: bool = False, mov: bool = False) -> bytes:
+    """cuff=1 인 14바이트 레코드. flags1 bit14=ihb, bit15=mov, flags2 bit13=bit13."""
+    flags1 = 0x1E54 | (int(ihb) << 14) | (int(mov) << 15)
+    flags2 = (1 << 12) | (int(bit13) << 13)
+    return bytes(
+        [100, 71, 80, 26, flags1 & 0xFF, flags1 >> 8, flags2 & 0xFF, flags2 >> 8]
+    ) + bytes(6)
 
-    244개 모델 레퍼런스 메모리맵에 그 자리 필드가 없고, AFib 커프에서는
-    AFib/유효성 그룹에 속한다. 확정된 게 아니므로 디코드하지 않는다.
-    """
-    # cuff=1, pos=0, bit13=1 인 레코드를 만들어 어떤 키로도 새어나오지 않는지 본다.
-    flags2 = (1 << 12) | (1 << 13)
-    data = bytes([100, 71, 80, 26, 0x54, 0x1E, flags2 & 0xFF, flags2 >> 8]) + bytes(6)
 
-    record = parse_classic_vital_14(data, "little")
+def test_plain_parser_does_not_decode_flags2_bit_13():
+    """일반 파서는 bit 13을 읽지 않는다. 어떤 키로도 새어나오지 않는다."""
+    record = parse_classic_vital_14(_flags_record(bit13=True), "little")
 
     assert record["cuff"] == 1
     assert record["pos"] == 0
-    assert "battery" not in record
+    assert "afib" not in record
     assert not any("batt" in k.lower() for k in record), sorted(record)
+
+
+def test_afib_parser_bit_13_set_forces_ihb_and_mov_to_zero():
+    data = _flags_record(bit13=True, ihb=True, mov=True)
+
+    record = parse_classic_vital_14_afib(data, "little")
+
+    assert record["afib"] == 1
+    assert record["ihb"] == 0
+    assert record["mov"] == 0
+    assert record["cuff"] == 1
+    assert record["sys"] == 125
+
+
+def test_afib_parser_bit_13_clear_passes_ihb_and_mov_through():
+    record = parse_classic_vital_14_afib(
+        _flags_record(bit13=False, ihb=True, mov=True), "little"
+    )
+
+    assert record["afib"] == 0
+    assert record["ihb"] == 1
+    assert record["mov"] == 1
+
+
+@pytest.mark.parametrize("model", ["HEM-7380T1", "HEM-7191T1", "HEM-7196T1"])
+def test_afib_profiles_use_afib_parser(model):
+    config = get_device_config(model)
+
+    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_AFIB
+    assert config.parse_record(_flags_record(bit13=True, ihb=True))["afib"] == 1
+
+
+@pytest.mark.parametrize("model", ["HEM-7386T1", "HEM-7376T1", "HEM-7377T1"])
+def test_other_profiles_do_not_use_afib_parser(model):
+    config = get_device_config(model)
+
+    assert config.record_parser != RecordParser.CLASSIC_VITAL_14_AFIB
+    assert "afib" not in config.parse_record(_flags_record(bit13=True))
+
+
+def test_afib_parser_exposes_possible_afib_flag():
+    assert "possible_afib" in recorded_pressure_flags("classic_vital_14_afib")
+    assert "possible_afib" not in recorded_pressure_flags("classic_vital_14")
 
 
 # HEM-7386T1 family stored records (#276): bytes 3..15 of the 16-byte slot.

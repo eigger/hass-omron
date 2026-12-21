@@ -892,9 +892,9 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         record_parser=RecordParser.CLASSIC_VITAL_14,
         equivalent_model_ids=("HEM-7153JT_ASH",),
     ),
-    # HEM-7150T family: the low-battery bit (byte 12 bit 2) is experimental here. The
-    # OMRON connect app reports "HEM-7156T battery is low" (#334). HEM-7157T / 7151T /
-    # 7155T share the layout but are not extended without evidence.
+    # HEM-7150T family: the low-battery bit (byte 12 bit 2) is experimental here
+    # (#334). HEM-7157T / 7151T / 7155T share the layout but are not extended
+    # without evidence.
     "HEM-7150T": DeviceConfig(
         model="HEM-7150T",
         connect_type=ConnectType.WLS3_0,
@@ -1428,7 +1428,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=("HEM-7191T1-LZ",),
     ),
     # HEM-7196T1 / HEM-7194T1 family ("M4 Connect AFib" / "X4 Connect AFib" etc.) —
@@ -1484,7 +1484,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=(
             "HEM-7194T1-FLAP",
             "HEM-7194T1-FLCAP",
@@ -1554,7 +1554,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=(
             # OMRON Plus 5.2.8 maps these China-market variants to the same
             # WLD3.0 transport and settings/record layout; see docs/hem-7374t1.md.

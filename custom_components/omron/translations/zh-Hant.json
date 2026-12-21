@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "不規則脈搏"
       },
+      "possible_afib": {
+        "name": "可能心房顫動"
+      },
       "improper_position": {
         "name": "姿勢不正確"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "不規則脈搏 ({user})"
       },
+      "possible_afib_user": {
+        "name": "可能心房顫動 ({user})"
+      },
       "improper_position_user": {
         "name": "姿勢不正確 ({user})"
       },
       "user_irregular_pulse": {
         "name": "不規則脈搏"
+      },
+      "user_possible_afib": {
+        "name": "可能心房顫動"
       },
       "user_body_movement": {
         "name": "身體移動"

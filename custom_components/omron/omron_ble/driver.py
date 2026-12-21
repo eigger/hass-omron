@@ -1160,7 +1160,7 @@ class OmronDeviceDriver:
             if self._config.is_blood_pressure:
                 _LOGGER.debug(
                     "User%d [%s] slot=%d parsed: sys=%s dia=%s bpm=%s "
-                    "dt=%s ihb=%s mov=%s cuff=%s pos=%s",
+                    "dt=%s ihb=%s mov=%s afib=%s cuff=%s pos=%s",
                     idx + 1,
                     self._config.model,
                     probe_slot,
@@ -1170,6 +1170,7 @@ class OmronDeviceDriver:
                     parsed.get("datetime"),
                     parsed.get("ihb"),
                     parsed.get("mov"),
+                    parsed.get("afib"),
                     parsed.get("cuff"),
                     parsed.get("pos"),
                 )
@@ -1433,6 +1434,11 @@ class OmronDeviceDriver:
         # c3 carries pos=3 (sequence index); clear it so the aggregate does
         # not surface as improper_position=True.
         avg_record["pos"] = 0
+        if any("afib" in r for r in newest):
+            avg_record["afib"] = int(any(r.get("afib") for r in newest))
+            if avg_record["afib"]:
+                avg_record["ihb"] = 0
+                avg_record["mov"] = 0
         avg_record["truread_details"] = [
             {
                 "sys": r.get("sys"),
@@ -1440,6 +1446,7 @@ class OmronDeviceDriver:
                 "bpm": r.get("bpm"),
                 "time": r["datetime"].isoformat() if r.get("datetime") else None,
                 "pos": r.get("pos"),
+                "afib": r.get("afib"),
             }
             for r in (c1, c2, c3)
         ]

@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "불규칙 맥박"
       },
+      "possible_afib": {
+        "name": "심방세동 가능성"
+      },
       "improper_position": {
         "name": "자세 불량"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "불규칙 맥박 ({user})"
       },
+      "possible_afib_user": {
+        "name": "심방세동 가능성 ({user})"
+      },
       "improper_position_user": {
         "name": "자세 불량 ({user})"
       },
       "user_irregular_pulse": {
         "name": "불규칙 맥박"
+      },
+      "user_possible_afib": {
+        "name": "심방세동 가능성"
       },
       "user_body_movement": {
         "name": "신체 움직임"

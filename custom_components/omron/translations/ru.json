@@ -612,6 +612,9 @@
       "irregular_pulse": {
         "name": "Нерегулярный пульс"
       },
+      "possible_afib": {
+        "name": "Возможная фибрилляция предсердий"
+      },
       "improper_position": {
         "name": "Неправильное положение"
       },
@@ -639,11 +642,17 @@
       "irregular_pulse_user": {
         "name": "Нерегулярный пульс ({user})"
       },
+      "possible_afib_user": {
+        "name": "Возможная фибрилляция предсердий ({user})"
+      },
       "improper_position_user": {
         "name": "Неправильное положение ({user})"
       },
       "user_irregular_pulse": {
         "name": "Нерегулярный пульс"
+      },
+      "user_possible_afib": {
+        "name": "Возможная фибрилляция предсердий"
       },
       "user_body_movement": {
         "name": "Движение тела"
