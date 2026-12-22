@@ -1622,7 +1622,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=(
             "HEM-7376T1-ACACD6",
             "HEM-7376T1-Z",
@@ -1685,7 +1685,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=("HEM-7377T1-ZAZ",),
     ),
     # HEM-7386T1 family (HEM-7386T1, HEM-7388T1, HEM-7381T1-AZ, HEM-7382T1-AZAZ):
@@ -1754,7 +1754,7 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
                 },
             ],
         },
-        record_parser=RecordParser.CLASSIC_VITAL_14_LOW_BATTERY,
+        record_parser=RecordParser.CLASSIC_VITAL_14_AFIB,
         equivalent_model_ids=(
             "HEM-7381T1-AZ",
             "HEM-7382T1",

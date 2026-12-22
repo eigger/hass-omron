@@ -507,6 +507,35 @@ async def test_the_7386_family_publishes_one_device_level_low_battery(
     assert _low_battery_values(entry, fresh, user=2) == {"low_battery": False}
 
 
+async def test_the_7386_family_publishes_possible_afib_per_user(
+    hass: HomeAssistant, enable_bluetooth: None
+) -> None:
+    entry = _entry(hass, "HEM-7386T1", [])
+    await _setup(hass, entry)
+    data = entry.runtime_data.device_data
+    when = dt.datetime(2026, 11, 9, 9, 12)
+    one = _7386_record(LOW_TAIL, when)
+    one["afib"] = 1
+    two = _7386_record(OK_TAIL, when + dt.timedelta(days=1))
+
+    data._update_measurement_sensors(one, user=1, multi_user=True)
+    data._update_measurement_sensors(two, user=2, multi_user=True)
+    values = {
+        str(key.key): value.native_value
+        for key, value in data._finish_update().binary_entity_values.items()
+    }
+
+    afib = {k: v for k, v in values.items() if k.startswith("possible_afib")}
+    assert afib == {"possible_afib_user1": True, "possible_afib_user2": False}
+    assert [k for k in values if "low_battery" in k] == ["low_battery"]
+    assert values["low_battery"] is False
+
+    assert data._history_event(1, one)["possible_afib"] is True
+    assert data._history_event(2, two)["possible_afib"] is False
+    del two["afib"]
+    assert data._history_event(2, two)["possible_afib"] is None
+
+
 async def _poll_low_battery(data, latest: dict) -> list[bool]:
     """One real readout loop over ``latest``; the low_battery values published."""
     data._driver.write_user_profile = AsyncMock()
@@ -603,9 +632,9 @@ async def test_the_7150_family_publishes_low_battery(
 async def test_other_classic_profiles_publish_no_low_battery(
     hass: HomeAssistant, enable_bluetooth: None
 ) -> None:
-    entry = _entry(hass, "HEM-7374T1", [])
+    entry = _entry(hass, "HEM-7155T", [])
     await _setup(hass, entry)
-    config = get_device_config("HEM-7374T1")
+    config = get_device_config("HEM-7155T")
     raw = bytes([100, 80, 70]) + bytes.fromhex("1a292ef5100000a50004012200")
 
     record = config.parse_record(raw)

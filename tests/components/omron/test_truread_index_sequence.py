@@ -302,9 +302,18 @@ def test_truread_average_afib_is_or_of_the_three_slots():
     avg = _average(_afib_candidates((0, 0, 1)))
 
     assert avg["afib"] == 1
-    assert avg["ihb"] == 0
-    assert avg["mov"] == 0
+    assert avg["ihb"] == 1
+    assert avg["mov"] == 1
     assert [d["afib"] for d in avg["truread_details"]] == [1, 0, 0]
+
+
+def test_truread_average_low_battery_follows_the_newest_reading():
+    for newest_first in ((1, 0, 0), (0, 0, 1)):
+        candidates = _afib_candidates((0, 0, 0))
+        for (_, record), low in zip(candidates, newest_first):
+            record["low_battery"] = low
+
+        assert _average(candidates)["low_battery"] == newest_first[0]
 
 
 def test_truread_average_without_afib_keeps_ihb_and_mov():

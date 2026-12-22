@@ -8,7 +8,7 @@ import datetime
 
 import pytest
 
-from custom_components.omron.omron_ble.devices import RecordParser, get_device_config
+from custom_components.omron.omron_ble.devices import get_device_config
 from custom_components.omron.omron_ble.record_parsers import (
     parse_classic_vital_14,
     parse_classic_vital_14_afib,
@@ -251,41 +251,23 @@ def test_plain_parser_does_not_decode_flags2_bit_13():
     assert not any("batt" in k.lower() for k in record), sorted(record)
 
 
-def test_afib_parser_bit_13_set_forces_ihb_and_mov_to_zero():
-    data = _flags_record(bit13=True, ihb=True, mov=True)
+@pytest.mark.parametrize("afib", [0, 1])
+@pytest.mark.parametrize("ihb", [0, 1])
+@pytest.mark.parametrize("mov", [0, 1])
+def test_afib_parser_reads_the_three_flags_independently(afib, ihb, mov):
+    data = _flags_record(bit13=bool(afib), ihb=bool(ihb), mov=bool(mov))
 
     record = parse_classic_vital_14_afib(data, "little")
 
-    assert record["afib"] == 1
-    assert record["ihb"] == 0
-    assert record["mov"] == 0
+    assert (record["afib"], record["ihb"], record["mov"]) == (afib, ihb, mov)
     assert record["cuff"] == 1
     assert record["sys"] == 125
 
 
-def test_afib_parser_bit_13_clear_passes_ihb_and_mov_through():
-    record = parse_classic_vital_14_afib(
-        _flags_record(bit13=False, ihb=True, mov=True), "little"
-    )
-
-    assert record["afib"] == 0
-    assert record["ihb"] == 1
-    assert record["mov"] == 1
-
-
-@pytest.mark.parametrize("model", ["HEM-7380T1", "HEM-7191T1", "HEM-7196T1"])
-def test_afib_profiles_use_afib_parser(model):
-    config = get_device_config(model)
-
-    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_AFIB
-    assert config.parse_record(_flags_record(bit13=True, ihb=True))["afib"] == 1
-
-
-@pytest.mark.parametrize("model", ["HEM-7386T1", "HEM-7376T1", "HEM-7377T1"])
+@pytest.mark.parametrize("model", ["HEM-7361T", "HEM-7155T", "HEM-7150T"])
 def test_other_profiles_do_not_use_afib_parser(model):
     config = get_device_config(model)
 
-    assert config.record_parser != RecordParser.CLASSIC_VITAL_14_AFIB
     assert "afib" not in config.parse_record(_flags_record(bit13=True))
 
 
@@ -294,10 +276,38 @@ def test_afib_parser_exposes_possible_afib_flag():
     assert "possible_afib" not in recorded_pressure_flags("classic_vital_14")
 
 
+@pytest.mark.parametrize(
+    "model",
+    [
+        "BP5465",
+        "HEM-7191T1",
+        "HEM-7196T1",
+        "HEM-7376T1",
+        "HEM-7377T1",
+        "HEM-7380T1",
+        "HEM-7382T1-AZAZ",
+    ],
+)
+@pytest.mark.parametrize("afib", [0, 1])
+@pytest.mark.parametrize("low", [0, 1])
+def test_afib_profiles_read_afib_and_low_battery_independently(model, afib, low):
+    raw = bytearray(_flags_record(bit13=bool(afib), ihb=True, mov=True))
+    raw[12] = low << 2
+
+    record = get_device_config(model).parse_record(bytes(raw))
+
+    assert record["afib"] == afib
+    assert record["low_battery"] == low
+    assert record["ihb"] == 1
+    assert record["mov"] == 1
+
+
 # HEM-7386T1 family stored records (#276): bytes 3..15 of the 16-byte slot.
 _LOW_BATTERY_TAILS = {
     "flashing_1": ("1aea2c091a000094000401f700", True),
     "flashing_2": ("1a292ef5100000a50004012200", True),
+    # Bit set although no warning was showing (#276).
+    "no_warning": ("1a292d01130000960004013500", True),
     "clear_1": ("1a292df51e0000970000011200", False),
     "clear_2": ("1a2a2d47100000980000015700", False),
     "clear_3": ("1a2a2de51400009a0000010400", False),
@@ -319,6 +329,7 @@ def test_hem7386_family_reads_low_battery_from_byte_12_bit_2(tail, low):
     record = get_device_config("HEM-7386T1").parse_record(raw)
 
     assert record["low_battery"] == int(low)
+    assert record["afib"] == 0
     assert record["sys"] == 125
 
 
@@ -340,7 +351,8 @@ def test_hem7386_family_models_share_the_parser(model):
     )
 
     config = get_device_config(model)
-    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
+    assert config.record_parser == RecordParser.CLASSIC_VITAL_14_AFIB
+    assert config.reports_low_battery
 
 
 def test_hem7386_family_needs_byte_12():
@@ -352,6 +364,8 @@ def test_hem7386_family_needs_byte_12():
 
     assert "low_battery" not in parse_classic_vital_14_low_battery(raw[:12], "little")
     assert parse_classic_vital_14_low_battery(raw[:13], "little")["low_battery"] == 1
+    assert "low_battery" not in parse_classic_vital_14_afib(raw[:12], "little")
+    assert parse_classic_vital_14_afib(raw[:13], "little")["low_battery"] == 1
 
 
 @pytest.mark.parametrize(
@@ -383,20 +397,26 @@ def test_hem7150_family_reads_low_battery_from_byte_12_bit_2(model, tail, low):
     assert record["low_battery"] == int(low)
 
 
-def test_low_battery_is_limited_to_the_7386_and_7150_families():
-    from custom_components.omron.omron_ble.devices import (
-        CANONICAL_DEVICE_PROFILES,
-        RecordParser,
-    )
+def test_low_battery_is_limited_to_the_afib_and_7150_profiles():
+    from custom_components.omron.omron_ble.devices import CANONICAL_DEVICE_PROFILES
 
     supported = {
         model
         for model, config in CANONICAL_DEVICE_PROFILES.items()
-        if config.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
+        if config.reports_low_battery
     }
-    assert supported == {"HEM-7386T1", "HEM-7150T"}
-    # Siblings of the 7150T layout stay off until there is evidence.
-    for model in ("HEM-7157T", "HEM-7151T", "HEM-7155T"):
+    assert supported == {
+        "HEM-7150T",
+        "HEM-7191T1",
+        "HEM-7196T1",
+        "HEM-7376T1",
+        "HEM-7377T1",
+        "HEM-7380T1",
+        "HEM-7386T1",
+    }
+    # Siblings of the 7150T layout stay off until there is evidence. On the
+    # HEM-7361T the same bit has another meaning.
+    for model in ("HEM-7157T", "HEM-7151T", "HEM-7155T", "HEM-7361T"):
         assert not CANONICAL_DEVICE_PROFILES[model].reports_low_battery
 
 

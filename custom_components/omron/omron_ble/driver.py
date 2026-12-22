@@ -1436,9 +1436,6 @@ class OmronDeviceDriver:
         avg_record["pos"] = 0
         if any("afib" in r for r in newest):
             avg_record["afib"] = int(any(r.get("afib") for r in newest))
-            if avg_record["afib"]:
-                avg_record["ihb"] = 0
-                avg_record["mov"] = 0
         avg_record["truread_details"] = [
             {
                 "sys": r.get("sys"),

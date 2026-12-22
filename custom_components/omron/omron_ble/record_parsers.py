@@ -116,8 +116,8 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     # AFib profiles read it in parse_classic_vital_14_afib (#362).
     #
     # No battery field is known elsewhere in this layout. Byte 12 bit 2 is the
-    # experimental exception for the HEM-7386T1 family (#276) and the HEM-7150T
-    # family (#334); see parse_classic_vital_14_low_battery. The standard Blood
+    # experimental exception for the AFib profiles (#276, #365) and the HEM-7150T
+    # family (#334); see _add_low_battery. The standard Blood
     # Pressure Measurement Status this layout mirrors has no battery bit. Other
     # devices may report one through the standard Battery Level characteristic,
     # which few of these carry.
@@ -150,33 +150,36 @@ def parse_classic_vital_14(data: bytes | bytearray, endianness: str) -> dict[str
     return record
 
 
+def _add_low_battery(record: dict[str, Any], data: bytes | bytearray) -> None:
+    """Add the experimental low-battery bit."""
+    # HEM-7386T1 family: byte 12 bit 2 was set on records taken with the low-battery
+    # symbol showing, and once without it (#276). The other AFib profiles (#365) and
+    # the HEM-7150T family (#334) share the layout, but the bit is unconfirmed there.
+    if len(data) >= 13:
+        record["low_battery"] = (data[12] >> 2) & 0x01
+
+
 def parse_classic_vital_14_low_battery(
     data: bytes | bytearray, endianness: str
 ) -> dict[str, Any]:
     """Classic 14-byte layout plus the experimental low-battery bit."""
     record = parse_classic_vital_14(data, endianness)
-    # HEM-7386T1 family: byte 12 bit 2 was set on records taken with the low-battery
-    # symbol showing (#276). The HEM-7150T family shares the layout, but the bit
-    # is unconfirmed there (#334).
-    if len(data) >= 13:
-        record["low_battery"] = (data[12] >> 2) & 0x01
+    _add_low_battery(record, data)
     return record
 
 
 def parse_classic_vital_14_afib(
     data: bytes | bytearray, endianness: str
 ) -> dict[str, Any]:
-    """Classic 14-byte layout plus the possible-AFib flag (#362).
+    """Classic 14-byte layout plus possible AFib (#362) and low battery (#365).
 
     flags2 bit 13 is inferred to be the flag; no real record with it set has
-    been seen yet. While it is set, the IHB and movement bits read as 0.
+    been seen yet. IHB and movement are read as stored (#365).
     """
     record = parse_classic_vital_14(data, endianness)
     flags2 = data[6] | (data[7] << 8)
     record["afib"] = (flags2 >> 13) & 0x01
-    if record["afib"]:
-        record["ihb"] = 0
-        record["mov"] = 0
+    _add_low_battery(record, data)
     return record
 
 

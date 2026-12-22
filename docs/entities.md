@@ -27,10 +27,10 @@ Moved from the main README (detailed reference).
   - **Cuff Fit**: `On` (problem) indicates the cuff was **too loose** (improper fit); `Off` means it fitted properly.
   - **Body Movement**: `On` indicates that movement was detected during the measurement.
   - **Irregular Pulse**: `On` indicates that an irregular heart rhythm was detected.
-  - **Possible AFib**: `On` indicates the monitor flagged the measurement as a possible atrial fibrillation (HEM-7380T1, HEM-7191T1 and HEM-7196T1 profiles). While it is `On`, **Irregular Pulse** and **Body Movement** read `Off` for that measurement. A TruRead average is `On` if any of its three readings was flagged (#362).
+  - **Possible AFib**: `On` indicates the monitor flagged the measurement as a possible atrial fibrillation (HEM-7191T1, HEM-7196T1, HEM-7376T1, HEM-7377T1, HEM-7380T1 and HEM-7386T1 (BP5465) profiles). **Irregular Pulse** and **Body Movement** are reported independently of it. A TruRead average (HEM-7196T1 and HEM-7380T1 profiles) is `On` if any of its three readings was flagged. No flagged record has been confirmed yet (#362, #365).
   - **Improper Position**: `On` indicates the device was not at heart level (wrist models).
-  - **Low Battery**: HEM-7386T1 family (HEM-7381T1-AZ, HEM-7382T1, HEM-7382T1-AZAZ, HEM-7386T1, HEM-7386T1-AJF3, HEM-7388T1-AJF3) and HEM-7150T family (HEM-7150T, HEM-7150T-CA, HEM-7150T-Z, HEM-7153T_ASH, HEM-7156T and its variants). `On` indicates the low-battery bit was set in the newest stored record.
-    The bit is undocumented and unconfirmed (#276, #334). One sensor for the cuff, updated whenever any user's measurement is read.
+  - **Low Battery**: the same profiles as **Possible AFib**, and the HEM-7150T family (HEM-7150T, HEM-7150T-CA, HEM-7150T-Z, HEM-7153T_ASH, HEM-7156T and its variants). `On` indicates the low-battery bit was set in the newest stored record.
+    The bit is undocumented and unconfirmed (#276, #334, #365). One sensor for the cuff, updated whenever any user's measurement is read.
   - **Connection**: `On` while Home Assistant is actively communicating with the monitor.
 - **Scales** get the same diagnostic sensors, plus:
   - **Weight (kg)** and **Measurement Timestamp**

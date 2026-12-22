@@ -93,7 +93,7 @@ class RecordParser(StrEnum):
     CLASSIC_VITAL_14_6232_FAMILY = "classic_vital_14_6232_family"
     # Classic 14-byte layout plus the experimental low-battery bit (#276, #334).
     CLASSIC_VITAL_14_LOW_BATTERY = "classic_vital_14_low_battery"
-    # Classic 14-byte layout plus the possible-AFib flag (#362).
+    # Possible AFib (#362) plus the experimental low-battery bit (#365).
     CLASSIC_VITAL_14_AFIB = "classic_vital_14_afib"
     CLASSIC_VITAL_24_HEARTGUIDE = "classic_vital_24_heartguide"
     WEIGHT_16 = "weight_16"
@@ -487,7 +487,10 @@ class DeviceConfig:
     @property
     def reports_low_battery(self) -> bool:
         """Whether stored records carry the experimental low-battery bit."""
-        return self.record_parser == RecordParser.CLASSIC_VITAL_14_LOW_BATTERY
+        return self.record_parser in (
+            RecordParser.CLASSIC_VITAL_14_LOW_BATTERY,
+            RecordParser.CLASSIC_VITAL_14_AFIB,
+        )
 
     @property
     def is_blood_pressure(self) -> bool:
