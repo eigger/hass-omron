@@ -255,7 +255,15 @@ class TestTruReadIndexSequence:
 
 class TestCatalogOptIn:
     def test_confirmed_models_opt_in(self):
-        for model in ("HEM-7342T", "HEM-7380T1", "HEM-7196T1"):
+        for model in ("HEM-7342T", "HEM-7380T1", "HEM-7196T1", "HEM-7386T1", "BP5465"):
+            assert (
+                get_device_config(model).index_pointer_layout.get("truread_sequence")
+                is True
+            )
+
+    def test_unconfirmed_siblings_opt_in(self):
+        # Same record layout as the HEM-7386T1; no hardware report yet (#369).
+        for model in ("HEM-7376T1", "HEM-7377T1"):
             assert (
                 get_device_config(model).index_pointer_layout.get("truread_sequence")
                 is True

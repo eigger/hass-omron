@@ -1603,6 +1603,10 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         index_pointer_layout={
             "index_region_byte_size": 0x1C,
             "endianness": "little",
+            # TruRead stores each session as three pos=1/2/3 slots and shows
+            # only their average (#58, #193). Enabled by analogy with the
+            # HEM-7386T1 (#369); not yet confirmed on this model itself.
+            "truread_sequence": True,
             "users": [
                 {
                     "write_cursor_offset": 0x00,
@@ -1666,6 +1670,10 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         index_pointer_layout={
             "index_region_byte_size": 0x1C,
             "endianness": "little",
+            # TruRead stores each session as three pos=1/2/3 slots and shows
+            # only their average (#58, #193). Enabled by analogy with the
+            # HEM-7386T1 (#369); not yet confirmed on this model itself.
+            "truread_sequence": True,
             "users": [
                 {
                     "write_cursor_offset": 0x00,
@@ -1735,6 +1743,9 @@ CANONICAL_DEVICE_PROFILES: dict[str, DeviceConfig] = {
         index_pointer_layout={
             "index_region_byte_size": 0x1C,
             "endianness": "little",
+            # TruRead stores each session as three pos=1/2/3 slots and shows
+            # only their average (#58, #193, #369).
+            "truread_sequence": True,
             "users": [
                 {
                     "write_cursor_offset": 0x00,
