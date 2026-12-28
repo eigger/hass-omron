@@ -1,9 +1,9 @@
 # 적용한 공통 규칙
 
-- 표준: https://github.com/eigger/hass-repo-standards/tree/v1.3.3
-- 참조 커밋 SHA: 39463345df66063305065891c32b184c41cfadc4
-- Standards release: v1.3.3
-- Resolved standards SHA: 39463345df66063305065891c32b184c41cfadc4
+- 표준: https://github.com/eigger/hass-repo-standards/tree/v1.4.0
+- 참조 커밋 SHA: fea0ccb1a8457672a21750ed84c27fb1875742f5
+- Standards release: v1.4.0
+- Resolved standards SHA: fea0ccb1a8457672a21750ed84c27fb1875742f5
 - 기준 확인: 2026-10-21 `git ls-remote`로 확인한 main, 공통 workflow/action 호출 SHA와 동일
 - 채택일: 2026-10-18
 - profile: integration / ha (실제 HA fixture·통합 로딩 필수)
