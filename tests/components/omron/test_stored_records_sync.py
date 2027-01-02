@@ -487,6 +487,8 @@ def _entry_and_hass(pending, last_seq=None):
         pending_history=pending,
         history_last_seq=last_seq,
         history_shown={},
+        history_wrapped=set(),
+        record_capacity=lambda user: 100,
         history_start={user: 0 for user in last_seq or {}},
     )
     entry = SimpleNamespace(
@@ -532,6 +534,7 @@ def test_publish_fires_oldest_first_then_saves_the_position():
         {
             "last_seq": {"2": 9, "1": 3},
             "shown": {"1": 3},
+            "wrapped": {},
             "start": {"2": 0, "1": 3},
         },
     )
@@ -572,6 +575,7 @@ def test_first_poll_saves_the_baseline_without_events():
         {
             "last_seq": {"1": 1643, "2": 13},
             "shown": {},
+            "wrapped": {},
             "start": {"1": 1643, "2": 13},
         }
     )
@@ -589,6 +593,7 @@ def test_stored_state_loads_tolerantly():
             {1: 7},
             # Saved before the start was kept: it stays unknown.
             {},
+            set(),
         )
     store.async_load = AsyncMock(return_value=None)
     with patch.object(history, "_store", return_value=store):
@@ -596,6 +601,7 @@ def test_stored_state_loads_tolerantly():
             {},
             {},
             {},
+            set(),
         )
 
 
@@ -865,6 +871,7 @@ class _PollingData:
         self.history_last_seq = {}
         self.history_shown = {}
         self.history_start = {}
+        self.history_wrapped = set()
 
     async def async_poll(self, device, preconnected_session=None):
         if self.fail:
@@ -1041,3 +1048,21 @@ def test_unload_waits_for_a_poll_that_is_saving_the_position(monkeypatch):
         assert await unload is True
 
     asyncio.run(scenario())
+
+
+def test_expire_backfill_after_one_full_ring():
+    hass, entry, data = _entry_and_hass(None, {1: 65530})
+    data.history_start = {1: 65530}
+    with (
+        patch.object(history, "_store") as store,
+        patch.object(history.dr, "async_get"),
+    ):
+        store.return_value.async_save = AsyncMock()
+        for seq, expected in [
+            (93, 65530),
+            (94, history.BACKFILL_DONE),
+            (95, history.BACKFILL_DONE),
+        ]:
+            data.pending_history = {"next_seq": {1: seq}, "events": []}
+            asyncio.run(history.async_publish_history(hass, entry))
+            assert data.history_start[1] == expected

@@ -512,7 +512,7 @@ async def test_records_from_before_the_sync_are_sent_once(
     assert sent["sys"] == 101 and "slot" not in sent
     saved = hass_storage[f"omron.history_{entry.entry_id}"]["data"]
     assert saved["last_seq"] == {"1": 9, "2": 12}
-    assert saved["start"] == {"1": 0, "2": 0}
+    assert saved["start"] == {"1": -1, "2": -1}
 
     # Nothing is left, for the action and for the next poll.
     events.clear()
@@ -531,7 +531,7 @@ async def test_the_start_survives_a_reload(
     await _read(hass, entry, send_missing=True)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.runtime_data.device_data.history_start == {1: 0, 2: 0}
+    assert entry.runtime_data.device_data.history_start == {1: -1, 2: -1}
     await _unload(hass, entry)
 
 
@@ -718,3 +718,55 @@ def test_a_number_is_compared_across_the_counter_s_wrap() -> None:
     )
     data = MagicMock(history_start={1: 65533}, history_last_seq={1: 2})
     assert _numbers(history.unsent_records(data, found)[1], 1) == [65530]
+
+
+async def test_wrap_before_poll_and_after_reload(
+    hass: HomeAssistant, enable_bluetooth: None
+) -> None:
+    memory = Memory(1, 1)
+    memory.slots[0] = dict.fromkeys(range(RING), bytes(SIZE))
+    for age in range(4):
+        memory.slots[0][-age % RING] = _raw(
+            (1 - age) & 0xFFFF, FIRST + dt.timedelta(hours=4 - age), 105
+        )
+    entry, _, events = await _cuff(hass, memory)
+    data = entry.runtime_data.device_data
+    data.history_last_seq = {1: 65535, 2: 1}
+    data.history_start = {1: 65535, 2: 1}
+    response = await _read(hass, entry)
+    assert _numbers(response["records"], 1) == [65534, 65535, 0, 1]
+    assert response["check"]["1"]["not_sent"] == [65534, 65535]
+    assert response["check"]["1"]["out_of_order"] == []
+    await _sync(hass, entry, memory)
+    assert _numbers(events, 1) == [0, 1]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    data = entry.runtime_data.device_data
+    _connect(data, memory)
+    assert data.history_wrapped == {1}
+    response = await _read(hass, entry, send_missing=True)
+    assert _numbers(events, 1) == [0, 1, 65534, 65535]
+    assert (await _read(hass, entry, send_missing=True))["sent"] == 0
+    memory.counters[0] = 0
+    assert all(n is None for n in _numbers((await _read(hass, entry))["records"], 1))
+    await _sync(hass, entry, memory)
+    assert not data.history_wrapped
+    await _unload(hass, entry)
+
+
+def test_gap_at_zero() -> None:
+    found = StoredRecords(
+        [
+            {"user": 1, "sequence": n, "device_time": t}
+            for n, t in [(65535, "a"), (1, "b")]
+        ],
+        {},
+        {1: 1},
+    )
+    assert history.check_records(found)[1]["gaps"] == [0]
+
+
+def test_old_baseline_does_not_replay_after_half_range() -> None:
+    data = MagicMock(history_start={1: 1}, history_last_seq={1: 40000})
+    found = StoredRecords([{"user": 1, "sequence": 40000}], {}, {1: 40000})
+    assert history.unsent_records(data, found) == {1: []}

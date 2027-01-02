@@ -176,6 +176,8 @@ response_variable: stored
 | `out_of_order` | records with an earlier time than the one before them, as after a change of the cuff's clock |
 | `not_sent` | records from before the sync began, which no poll will send; only while **Publish every measurement stored since the last poll** is on. `null` when it is not known where the sync began (see below) |
 
+The counter rolls over from 65535 to 0. When the sync observes this transition, a full read keeps numbering records across it, even after a restart. Without a saved position, the integration cannot tell a rollover from a cleared memory and leaves older slots unnumbered. As in a regular poll, a forward distance of 32768 or more counts as a reset.
+
 ### Sending what was never sent
 
 With `send_missing: true` the action also fires an `omron_measurement` event, oldest first, for every record listed under `not_sent`. They carry the exact time and `backfilled: true`, so an automation that reacts to new readings can skip them. The response then has `sent`, the number of events.

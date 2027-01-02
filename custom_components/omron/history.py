@@ -30,6 +30,8 @@ _LOGGER = logging.getLogger(__name__)
 
 EVENT_MEASUREMENT = "omron_measurement"
 STORE_VERSION = 1
+# Outside the 16-bit range. A missing key means an unknown legacy baseline.
+BACKFILL_DONE = -1
 
 
 def _store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
@@ -52,20 +54,21 @@ def _int_map(raw: Any) -> dict[int, int]:
 
 async def async_load_history_state(
     hass: HomeAssistant, entry_id: str
-) -> tuple[dict[int, int], dict[int, int], dict[int, int]]:
+) -> tuple[dict[int, int], dict[int, int], dict[int, int], set[int]]:
     """Per user (1-based): the last cuff sequence handled, the newest one shown,
-    and the one the sync started from.
+    the backfill boundary and users with an observed counter wrap.
 
     All are empty before the first sync. A position saved before the start was
     kept has none: where that sync began is not known.
     """
     stored = await _store(hass, entry_id).async_load()
     if not isinstance(stored, dict):
-        return {}, {}, {}
+        return {}, {}, {}, set()
     return (
         _int_map(stored.get("last_seq")),
         _int_map(stored.get("shown")),
         _int_map(stored.get("start")),
+        set(_int_map(stored.get("wrapped"))),
     )
 
 
@@ -75,6 +78,7 @@ async def _async_save_position(
     last_seq: dict[int, int],
     shown: dict[int, int],
     start: dict[int, int],
+    wrapped: set[int],
 ) -> None:
     """Remember the sync position, rewriting the file only when it changed."""
     device_data = entry.runtime_data.device_data
@@ -82,17 +86,20 @@ async def _async_save_position(
         last_seq != device_data.history_last_seq
         or shown != device_data.history_shown
         or start != device_data.history_start
+        or wrapped != device_data.history_wrapped
     ):
         await _store(hass, entry.entry_id).async_save(
             {
                 "last_seq": {str(user): seq for user, seq in last_seq.items()},
                 "shown": {str(user): seq for user, seq in shown.items()},
                 "start": {str(user): seq for user, seq in start.items()},
+                "wrapped": {str(user): True for user in wrapped},
             }
         )
     device_data.history_last_seq = last_seq
     device_data.history_shown = shown
     device_data.history_start = start
+    device_data.history_wrapped = wrapped
 
 
 async def async_setup_history(
@@ -116,6 +123,7 @@ async def async_setup_history(
             device_data.history_last_seq,
             device_data.history_shown,
             device_data.history_start,
+            device_data.history_wrapped,
         ) = await async_load_history_state(hass, entry_id)
     else:
         await async_remove_history(hass, entry_id)
@@ -183,11 +191,22 @@ async def async_publish_history(hass: HomeAssistant, entry: OmronConfigEntry) ->
     last_seq = {**known, **pending["next_seq"]}
     shown = {**device_data.history_shown, **pending.get("shown", {})}
     start = dict(device_data.history_start)
+    wrapped = set(device_data.history_wrapped)
     for user, seq in pending["next_seq"].items():
         # A baseline, or a counter that moved back: the sync begins here.
         if user not in known or pending.get("rebased", {}).get(user):
             start[user] = seq
-    await _async_save_position(hass, entry, last_seq, shown, start)
+            wrapped.discard(user)
+            continue
+        if seq < known[user]:
+            wrapped.add(user)
+        # Expire the boundary permanently before the counter can lap it.
+        boundary = start.get(user, BACKFILL_DONE)
+        if boundary != BACKFILL_DONE:
+            elapsed = (seq - boundary) & 0xFFFF
+            if elapsed >= device_data.record_capacity(user):
+                start[user] = BACKFILL_DONE
+    await _async_save_position(hass, entry, last_seq, shown, start, wrapped)
     if pending["events"]:
         _LOGGER.debug(
             "Published %d stored measurement(s) for %s",
@@ -223,6 +242,9 @@ def unsent_records(
             device_data, user, newest
         ):
             start = newest
+        if start == BACKFILL_DONE:
+            result[user] = []
+            continue
         result[user] = (
             None
             if start is None
@@ -231,7 +253,8 @@ def unsent_records(
                 for record in found.records
                 if record["user"] == user
                 and record["sequence"] is not None
-                and _at_or_before(record["sequence"], start)
+                and ((newest - record["sequence"]) & 0xFFFF)
+                >= ((newest - start) & 0xFFFF)
             ]
         )
     return result
@@ -270,9 +293,14 @@ async def async_send_unsent_records(
         last_seq.setdefault(user, found.counters[user])
         start.setdefault(user, found.counters[user])
         if records:
-            start[user] = min(record["sequence"] for record in records) - 1
+            start[user] = BACKFILL_DONE
     await _async_save_position(
-        hass, entry, last_seq, dict(device_data.history_shown), start
+        hass,
+        entry,
+        last_seq,
+        dict(device_data.history_shown),
+        start,
+        device_data.history_wrapped,
     )
     return len(to_send)
 
@@ -291,7 +319,17 @@ def check_records(found: StoredRecords) -> dict[int, dict[str, Any]]:
             for r in found.records
             if r["user"] == user and r["sequence"] is not None
         }
-        numbers = sorted(records)
+
+        # Walk the ring in measurement order, including 65535 -> 0.
+        oldest_age = max(((newest - n) & 0xFFFF for n in records), default=-1)
+        numbers = []
+        gaps = []
+        for offset in range(oldest_age, -1, -1):
+            number = (newest - offset) & 0xFFFF
+            if number in records:
+                numbers.append(number)
+            else:
+                gaps.append(number)
         seen: set[tuple[Any, ...]] = set()
         duplicates: list[int] = []
         for number in numbers:
@@ -306,11 +344,7 @@ def check_records(found: StoredRecords) -> dict[int, dict[str, Any]]:
         result[user] = {
             "newest_sequence": newest,
             # From the oldest record read: a cleared memory is not a gap.
-            "gaps": [
-                number
-                for number in range(numbers[0] if numbers else newest + 1, newest + 1)
-                if number not in records
-            ],
+            "gaps": gaps,
             "duplicates": duplicates,
             "out_of_order": [
                 later

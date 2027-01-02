@@ -90,7 +90,7 @@ _RACP_DONE_TIMEOUT_S = 1.5
 
 
 def _slot_sequence(
-    newest: StoredUserRecords | None, slot: int, ring: int
+    newest: StoredUserRecords | None, slot: int, ring: int, *, wrapped: bool
 ) -> int | None:
     """The cuff's number for the record in ``slot``, counted back from the newest.
 
@@ -100,7 +100,9 @@ def _slot_sequence(
     if newest is None or newest.newest_slot is None:
         return None
     age = (newest.newest_slot - slot) % ring
-    return newest.index_seq - age if age < newest.index_seq else None
+    if not wrapped and age >= newest.index_seq:
+        return None
+    return (newest.index_seq - age) & 0xFFFF
 
 
 class StoredRecordsNotConnected(ConnectionError):
@@ -176,9 +178,9 @@ class OmronBluetoothDeviceData(BluetoothData):
         # Per user, the cuff counter of the newest record a poll has shown, so
         # a drain that spans polls never moves the sensors back.
         self.history_shown: dict[int, int] = {}
-        # Per user, the cuff counter the sync started from: the records up to
-        # it were never sent, the ones after it were.
+        # Per-user backfill boundary, or -1 once sent or overwritten.
         self.history_start: dict[int, int] = {}
+        self.history_wrapped: set[int] = set()
         # The newest EEPROM record of the last readout (single-slot profiles
         # only), shaped like a stored-record event with ``sequence`` None. It
         # is the cuff's own record: a live Blood Pressure Service value that
@@ -1772,6 +1774,10 @@ class OmronBluetoothDeviceData(BluetoothData):
         config = self._device_config
         return bool(config.user_start_addresses and config.per_user_records_count)
 
+    def record_capacity(self, user: int) -> int:
+        """Number of slots for a one-based user."""
+        return self._device_config.per_user_records_count[user - 1]
+
     @property
     def numbers_stored_records(self) -> bool:
         """Whether the cuff keeps a number for each record (#234)."""
@@ -1838,14 +1844,26 @@ class OmronBluetoothDeviceData(BluetoothData):
         events: list[dict[str, Any]] = []
         for user_idx, records in enumerate(per_user):
             user = user_idx + 1
-            ring = self._device_config.per_user_records_count[user_idx]
+            ring = self.record_capacity(user)
+            index = newest.get(user)
+            last = (self.history_last_seq or {}).get(user)
+            # Same forward half-range as get_records_since. A reset invalidates
+            # evidence of an earlier wrap even before the next poll.
+            wrapped = (
+                index is not None
+                and last is not None
+                and ((index.index_seq - last) & 0xFFFF) < 0x8000
+                and (index.index_seq < last or user in self.history_wrapped)
+            )
             for record in records:
                 slot = record["_slot_index"]
                 event = self._history_event(
                     user, self._driver._finalize_public_latest_record(record, user)
                 )
                 if self.numbers_stored_records:
-                    event["sequence"] = _slot_sequence(newest.get(user), slot, ring)
+                    event["sequence"] = _slot_sequence(
+                        index, slot, ring, wrapped=wrapped
+                    )
                 else:
                     del event["sequence"]
                 event["slot"] = slot
