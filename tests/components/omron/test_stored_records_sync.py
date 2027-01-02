@@ -228,6 +228,7 @@ def test_profile_without_the_field_does_nothing():
 OPTED_IN = {
     "HEM-7361T",
     "HEM-7342T",
+    "HEM-7380T1",
     "HEM-7155T",
     "HEM-7155T-K4",
     "HEM-1026T2",
@@ -308,6 +309,61 @@ def test_hem_6232t_detects_the_next_measurement():
     assert len(out[1].records) == 1
     assert reads == [0x0260, 0x02E8 + 33 * 0x0E]
     assert out[2].records == []
+
+
+# Real HEM-7380T1-EBK index blocks around a TruRead set (three readings) taken
+# between two polls: user 1 stays at 7 records, user 2 goes from 6 to 9. The
+# user 2 records keep the cuff's layout, record numbers (bytes 10-11) and
+# TruRead positions; the readings and times are made up and the checksum
+# (byte 14) recomputed.
+INDEX_7380_BEFORE = bytes.fromhex("070006800380008007000000060000808080018080808583")
+INDEX_7380_AFTER = bytes.fromhex("070009800380038007000000090000808080018080808583")
+RECORDS_7380_USER2 = {
+    0x0864: bytes.fromhex("604f401ac92d03530001070000025f00"),
+    0x0874: bytes.fromhex("5d4d421ac92d69930000080000020200"),
+    0x0884: bytes.fromhex("5e4e411ac92dd4d3000009000002af00"),
+}
+
+
+def _sync_7380(index, last):
+    config = get_device_config("HEM-7380T1-EBK")
+    driver = OmronDeviceDriver(config)
+    driver._now_func = lambda: dt.datetime(2026, 11, 15, 9, 0, 0)
+    transport = OmronDeviceSession(MagicMock(), config)
+    reads: list[int] = []
+
+    async def memory(addr, size, block=0x10):
+        reads.append(addr)
+        if addr == 0x0010:
+            return bytearray(index)
+        return bytearray(RECORDS_7380_USER2[addr])
+
+    transport.memory.read_memory_range = AsyncMock(side_effect=memory)
+    out = asyncio.run(driver.get_records_since(transport, last, max_reads=30))
+    return out, reads
+
+
+def test_hem_7380t1_baseline_reads_both_counters():
+    out, reads = _sync_7380(INDEX_7380_BEFORE, {})
+    assert out[1].next_seq == 7 and out[1].index_seq == 7
+    assert out[2].next_seq == 6 and out[2].index_seq == 6
+    assert out[1].records == [] and out[2].records == []
+    assert reads == [0x0010]
+
+
+def test_hem_7380t1_reads_a_truread_set_taken_between_polls():
+    out, reads = _sync_7380(INDEX_7380_AFTER, {1: 7, 2: 6})
+    assert out[1].records == [] and out[1].next_seq == 7
+    assert out[2].index_seq == 9 and out[2].next_seq == 9
+    assert [r["sequence"] for r in out[2].records] == [7, 8, 9]
+    assert [r["_record_id"] for r in out[2].records] == [7, 8, 9]
+    assert out[2].complete and out[2].lost == 0
+    assert [(r["sys"], r["dia"], r["bpm"]) for r in out[2].records] == [
+        (121, 79, 64),
+        (118, 77, 66),
+        (119, 78, 65),
+    ]
+    assert reads == [0x0010, 0x0864, 0x0874, 0x0884]
 
 
 def _big_endian_profiles():
@@ -702,11 +758,12 @@ def test_an_unreadable_newest_record_does_not_hide_the_one_before_it():
     assert len(data.history_updates) == 2
 
 
-def test_truread_profiles_get_events_only():
+@pytest.mark.parametrize("model", ["HEM-7342T", "HEM-7380T1"])
+def test_truread_profiles_get_events_only(model):
     from custom_components.omron.omron_ble import OmronBluetoothDeviceData
     from custom_components.omron.omron_ble.driver import StoredUserRecords
 
-    data = OmronBluetoothDeviceData(device_model="HEM-7342T")
+    data = OmronBluetoothDeviceData(device_model=model)
     data.history_last_seq = {1: 1}
     records = [_stored(1, 2, 1, 118), _stored(1, 3, 2, 121), _stored(1, 4, 3, 125)]
     _collect(data, {1: StoredUserRecords(next_seq=4, index_seq=4, records=records)})
