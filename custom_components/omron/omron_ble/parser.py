@@ -11,8 +11,8 @@ import contextlib
 import dataclasses
 import datetime as dt
 import logging
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Collection
+from typing import Any, NamedTuple
 
 from bleak import BleakClient
 from bleak.backends.device import BLEDevice
@@ -50,7 +50,7 @@ from .devices import (
     resolve_profile_model_id,
 )
 from . import blood_pressure_metrics as bp_metrics
-from .driver import OmronDeviceDriver
+from .driver import OmronDeviceDriver, StoredUserRecords
 from .session import OmronDeviceSession
 from .session_trace import SessionTrace
 from .util import user_slot_slug
@@ -89,12 +89,44 @@ _RACP_MEASUREMENT_TIMEOUT_S = 3.0
 _RACP_DONE_TIMEOUT_S = 1.5
 
 
+def _slot_sequence(
+    newest: StoredUserRecords | None, slot: int, ring: int
+) -> int | None:
+    """The cuff's number for the record in ``slot``, counted back from the newest.
+
+    None when the counter is not known or does not reach back that far: a
+    leftover from before the memory was cleared.
+    """
+    if newest is None or newest.newest_slot is None:
+        return None
+    age = (newest.newest_slot - slot) % ring
+    return newest.index_seq - age if age < newest.index_seq else None
+
+
 class StoredRecordsNotConnected(ConnectionError):
     """The link for a stored-record read could not be opened (#329)."""
 
 
 class StoredRecordsSessionRefused(ConnectionError):
     """The device connected but the session for a stored-record read failed (#329)."""
+
+
+class StoredRecords(NamedTuple):
+    """What one full read of the record memory gave (#329).
+
+    ``records`` run oldest first. ``unread`` holds the users whose region was
+    not read (``"refused"`` or ``"failed"``), ``counters`` the cuff's record
+    counter for each user that was, on models that keep one.
+    """
+
+    records: list[dict[str, Any]]
+    unread: dict[int, str]
+    counters: dict[int, int]
+
+
+def stored_record_order(record: dict[str, Any]) -> tuple[str, int, int]:
+    """Sort key that puts the records of a full read oldest first."""
+    return record["measured_at"] or "", record["user"], record["slot"] or 0
 
 
 class OmronBluetoothDeviceData(BluetoothData):
@@ -144,6 +176,9 @@ class OmronBluetoothDeviceData(BluetoothData):
         # Per user, the cuff counter of the newest record a poll has shown, so
         # a drain that spans polls never moves the sensors back.
         self.history_shown: dict[int, int] = {}
+        # Per user, the cuff counter the sync started from: the records up to
+        # it were never sent, the ones after it were.
+        self.history_start: dict[int, int] = {}
         # The newest EEPROM record of the last readout (single-slot profiles
         # only), shaped like a stored-record event with ``sequence`` None. It
         # is the cuff's own record: a live Blood Pressure Service value that
@@ -1737,15 +1772,19 @@ class OmronBluetoothDeviceData(BluetoothData):
         config = self._device_config
         return bool(config.user_start_addresses and config.per_user_records_count)
 
+    @property
+    def numbers_stored_records(self) -> bool:
+        """Whether the cuff keeps a number for each record (#234)."""
+        return self._device_config.supports_stored_record_sync
+
     async def async_read_stored_records(
-        self, ble_device: BLEDevice
-    ) -> tuple[list[dict[str, Any]], dict[int, str]]:
+        self, ble_device: BLEDevice, users: Collection[int] | None = None
+    ) -> StoredRecords:
         """Read every record slot on the device (#329).
 
-        Returns the records, oldest first, and the users whose region was not
-        read (``"refused"`` or ``"failed"``). A session of its own: apart from
-        a newly established transport credential, no state of this object
-        changes, so nothing is published or remembered. Raises
+        ``users`` restricts the read to those 1-based users. A session of its
+        own: apart from a newly established transport credential, no state of
+        this object changes, so nothing is published or remembered. Raises
         ``NotImplementedError`` for a profile without a readable record region
         ``StoredRecordsNotConnected`` when the link could not be opened and
         ``StoredRecordsSessionRefused`` when it opened but the session did not.
@@ -1753,7 +1792,6 @@ class OmronBluetoothDeviceData(BluetoothData):
         config = self._device_config
         if not self.can_read_stored_records:
             raise NotImplementedError(config.model)
-        unread: dict[int, str] = {}
         async with self._poll_guard:
             session = self._open_session(ble_device)
             try:
@@ -1767,43 +1805,78 @@ class OmronBluetoothDeviceData(BluetoothData):
                         f"not found on device {ble_device.address}"
                     )
                 if config.is_classic_stack or config.supports_eeprom_time_sync:
-                    per_user = await self._scan_all_records_in_memory_session(
-                        session, unread
+                    found = await self._scan_all_records_in_memory_session(
+                        session, users
                     )
                 else:
-                    per_user = await self._driver.get_all_records(
-                        session, unread=unread
-                    )
+                    found = await self._scan_all_records(session, users)
                 self._collect_credential(session)
             finally:
                 await session.aclose()
+        return found
+
+    async def _scan_all_records(
+        self, session: OmronDeviceSession, users: Collection[int] | None
+    ) -> StoredRecords:
+        """Every record of ``users``, numbered where the cuff keeps a counter."""
+        await session.unlock()
+        newest: dict[int, StoredUserRecords] = {}
+        try:
+            # Without a last handled sequence this only reads the index.
+            newest = await self._driver.get_records_since(session, {}, max_reads=0)
+        except Exception as exc:
+            _LOGGER.warning(
+                "%s: record counters not read, records stay unnumbered: %s",
+                self._device_model,
+                exc,
+            )
+        unread: dict[int, str] = {}
+        per_user = await self._driver.get_all_records(
+            session, users=users, unread=unread
+        )
 
         events: list[dict[str, Any]] = []
         for user_idx, records in enumerate(per_user):
             user = user_idx + 1
+            ring = self._device_config.per_user_records_count[user_idx]
             for record in records:
-                slot = record.get("_slot_index")
+                slot = record["_slot_index"]
                 event = self._history_event(
                     user, self._driver._finalize_public_latest_record(record, user)
                 )
-                del event["sequence"]
+                if self.numbers_stored_records:
+                    event["sequence"] = _slot_sequence(newest.get(user), slot, ring)
+                else:
+                    del event["sequence"]
                 event["slot"] = slot
                 events.append(event)
-        events.sort(key=lambda e: (e["measured_at"] or "", e["user"], e["slot"] or 0))
-        return events, unread
+        events.sort(key=stored_record_order)
+        counters = {
+            user: found.index_seq
+            for user, found in newest.items()
+            if user not in unread and (users is None or user in users)
+        }
+        return StoredRecords(events, unread, counters)
 
     async def _scan_all_records_in_memory_session(
-        self, session: OmronDeviceSession, unread: dict[int, str]
-    ) -> list[list[dict[str, Any]]]:
-        """``get_all_records`` inside a memory session, retrying its opening."""
+        self, session: OmronDeviceSession, users: Collection[int] | None
+    ) -> StoredRecords:
+        """``_scan_all_records`` inside a memory session, retrying its opening."""
         last_exc: Exception | None = None
         for attempt in range(3):
             opened = False
+            found: StoredRecords | None = None
             try:
                 async with session.memory_session_after_unlock():
                     opened = True
-                    return await self._driver.get_all_records(session, unread=unread)
+                    found = await self._scan_all_records(session, users)
+                return found
             except Exception as exc:
+                if found is not None:
+                    # Only the end of the session failed, as on a cuff that
+                    # dropped the link in the last user's region.
+                    _LOGGER.debug("Ending the session after the read failed: %s", exc)
+                    return found
                 # A failed scan is not retried: only the session opening is.
                 if opened:
                     raise

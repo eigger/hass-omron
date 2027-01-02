@@ -93,8 +93,9 @@ A poll normally surfaces only the newest reading. On the models listed below, th
   | `sys`, `dia`, `bpm` | the reading (blood pressure monitors) |
   | `irregular_pulse`, `body_movement`, `cuff_loose`, `improper_position`, `possible_afib` | status flags (`cuff_loose` is true when the cuff was too loose; `possible_afib` is `null` on models without it); blood pressure monitors only |
   | `weight`, `body_fat`, `skeletal_muscle`, `visceral_fat`, `basal_metabolic_rate`, `bmi` | the reading (HBF-222T scale); a composition value is `null` when the scale gave none |
+  | `backfilled` | `true` on a reading from before the sync began, [sent on request](#sending-what-was-never-sent); absent otherwise |
 
-- Setting this up (or turning it on) never replays what is already in the cuff: it starts from the next reading. Up to 30 readings per user are read per poll; a longer backlog is read over the next polls. Readings the cuff overwrote before a poll can no longer be recovered, and a warning says how many.
+- Setting this up (or turning it on) never replays what is already in the cuff: it starts from the next reading. The earlier ones can be [sent on request](#sending-what-was-never-sent). Up to 30 readings per user are read per poll; a longer backlog is read over the next polls. Readings the cuff overwrote before a poll can no longer be recovered, and a warning says how many.
 - It is **off by default**. Turn it on under **Configure** with **Publish every measurement stored since the last poll** (the option only appears for the models below). While it is off, polls do not read anything extra; turning it on starts from the cuff's current reading, not from what piled up meanwhile.
 - Models: HEM-7361T, HEM-7342T, HEM-7380T1 (with its HEM-7374T1, HEM-7383T1 and HEM-7384T1 variants), HEM-7155T, HEM-7155T-K4, HEM-1026T2, HEM-7153JT, HEM-7150T, HEM-7157T, HEM-7151T, HEM-7142T2, HEM-6161T, HEM-6231T, HEM-7530T, HEM-7136T, HEM-6232T, HEM-7188T1 (with its HEM-7183T1 variants) and the HBF-222T scale. The HEM-7361T was checked against a real index dump, the HEM-7380T1 against index reads from a real HEM-7380T1-EBK (not yet past 100 records), and the HEM-7188T1-LEO against a real cuff. The HEM-7188T1 and HBF-222T indexes keep no counter, so the sequence number of the newest record is used. For the others the counter position is not yet confirmed on a real device, so report a problem with a debug log (`Index block` and `record counter` lines). On the HEM-7342T and HEM-7380T1 a TruRead set arrives as its three individual readings in the events only; the sensors show the set's average. Models that keep neither a record counter nor a sequence number in their records, and other scales, are not covered yet. With [users](#users-on-single-slot-devices) registered, the synced readings are also assigned to them.
 
@@ -102,9 +103,9 @@ A poll normally surfaces only the newest reading. On the models listed below, th
 
 The action `omron.read_stored_records` connects to the device right away, reads every record slot in its memory and returns them as the action's response. It is for readings taken before the integration was set up, which a poll never shows.
 
-- **It only returns data.** Nothing is stored in Home Assistant: no sensor changes, no `omron_measurement` events, no statistics (Home Assistant's history cannot take past timestamps), and the stored-record sync position is left alone. Calling it again does the same read again.
+- **It only returns data**, unless you ask it to [send what was never sent](#sending-what-was-never-sent). Nothing is stored in Home Assistant: no sensor changes, no `omron_measurement` events, no statistics (Home Assistant's history cannot take past timestamps), and the stored-record sync position is left alone. Calling it again does the same read again.
 - **The device must be reachable.** If Home Assistant does not currently see the device, the call fails at once and says so. If it sees the device but cannot connect, the call fails after the connection attempts; try again in a moment. Some models switch their Bluetooth off between measurements; see [Troubleshooting](troubleshooting.md) for when they accept a connection. If the device connects but refuses the session (for example after its pairing was lost), the call fails with the device's reason; trying again does not help, and the device may need to be removed and added again. It also fails at once while a poll or another Bluetooth session with the device is running; call it again in a moment.
-- It reads every user slot of the device. If the region of one user cannot be read, the other users are still returned and the response lists that user under `unread_users` (see below). The time allowed grows with the size of the model's memory (at least 5 minutes); a read that runs past it is cut off with an error.
+- It reads every user slot of the device. If the device drops the link before any user was read, the action connects again once. If some users were read, it connects once more for the missing ones only; if that fails too, the users already read are still returned and the response lists the others under `unread_users` (see below). The time allowed grows with the size of the model's memory (at least 5 minutes, and as long again for the missing users); a first read that runs past it is cut off with an error, even if some users were read.
 - Each user keeps a limited number of slots (for example 100). Readings the device has overwritten are gone. A TruRead model (HEM-7342T, HEM-7196T1, HEM-7376T1, HEM-7377T1, HEM-7380T1 and HEM-7386T1 profiles) returns the individual readings, not the averages the sensors show. A profile without a readable record memory would report that it is not supported (a safeguard; no current model is affected).
 
 Fields of a record:
@@ -113,6 +114,7 @@ Fields of a record:
 |---|---|
 | `user` | the device's profile slot (1-based) |
 | `user_alias` | its display name |
+| `sequence` | the same number as in the `omron_measurement` event; absent on models without one, and `null` when the cuff's counter could not be read or no longer covers the record |
 | `slot` | the record's position in the user's memory (0-based) |
 | `measured_at`, `device_time` | as in the `omron_measurement` event above |
 | `sys`, `dia`, `bpm`, `irregular_pulse`, `body_movement`, `cuff_loose`, `improper_position` | the reading (blood pressure monitors) |
@@ -121,7 +123,7 @@ Fields of a record:
 
 `assigned_user` is worked out without changing anything: the same rules a poll applies, judged against the weights learned so far, which are not updated. Each record is judged on its own, so with the weight strategy it can differ from what a poll would have decided had it seen the records one after another. A record without usable values gets `null`.
 
-The response lists the records oldest first and carries `model`, `count`, `users` (the number of records per device user) and `unread_users`: the device users whose region was not read, with `refused` (the device does not serve it, as for an unregistered user) or `failed` (the read broke off). A user in `unread_users` is not an empty user, so treat its count of 0 as unknown. It is `{}` when every region was read:
+The response lists the records oldest first and carries `model`, `count`, `users` (the number of records per device user), `check` (below) and `unread_users`: the device users whose region was not read, with `refused` (the device does not serve it, as for an unregistered user) or `failed` (the read broke off). A user in `unread_users` is not an empty user, so treat its count of 0 as unknown. It is `{}` when every region was read:
 
 ```yaml
 model: HEM-7155T
@@ -130,8 +132,22 @@ users:
   "1": 1
   "2": 1
 unread_users: {}
+check:
+  "1":
+    newest_sequence: 1
+    gaps: []
+    duplicates: []
+    out_of_order: []
+    not_sent: [1]
+  "2":
+    newest_sequence: 1
+    gaps: []
+    duplicates: []
+    out_of_order: []
+    not_sent: []
 records:
   - user: 1
+    sequence: 1
     slot: 0
     measured_at: "2026-09-18T08:00:00+09:00"
     sys: 118
@@ -147,6 +163,29 @@ data:
   device_id: 0123456789abcdef0123456789abcdef
 response_variable: stored
 ```
+
+### Checking the memory
+
+`check` compares the records with the cuff's own record counter, for each user that was read. It is there on the models listed under [Measurements taken between polls](#measurements-taken-between-polls) and `{}` on the others. A user is `null` there when the counter could not be read, or when the user has no record yet and the model keeps no counter of its own (HEM-7188T1, HBF-222T): nothing was compared, and nothing is sent for that user. All lists hold `sequence` numbers:
+
+| Field | Meaning |
+|---|---|
+| `newest_sequence` | the cuff's counter: the number of its newest record |
+| `gaps` | numbers after the oldest record read that no readable record carries |
+| `duplicates` | records that repeat an earlier one: same time, same values |
+| `out_of_order` | records with an earlier time than the one before them, as after a change of the cuff's clock |
+| `not_sent` | records from before the sync began, which no poll will send; only while **Publish every measurement stored since the last poll** is on. `null` when it is not known where the sync began (see below) |
+
+### Sending what was never sent
+
+With `send_missing: true` the action also fires an `omron_measurement` event, oldest first, for every record listed under `not_sent`. They carry the exact time and `backfilled: true`, so an automation that reacts to new readings can skip them. The response then has `sent`, the number of events.
+
+- It needs **Publish every measurement stored since the last poll** to be on.
+- Each reading is sent once: calling it again sends nothing more.
+- If the sync was turned on with an older version of the integration, where it began is not known. `not_sent` is then `null` and nothing is sent, so no reading arrives twice. To get them anyway, turn the option off and on again: that starts over, and the next call sends everything in the memory, including readings a poll has already sent. `user` and `sequence` identify a repeat.
+- Only events are sent. No sensor changes, and the readings are not assigned to registered [users](#users-on-single-slot-devices).
+- Readings newer than the last poll are left to the next poll, which sends them as usual. If the cuff's memory was cleared since the last poll, call the action again after the next one. A cleared memory is only noticed while the cuff's counter is lower than at the last poll.
+- Once `send_missing` has run, a number listed under `gaps` is not sent later, even if the record becomes readable (for example one with a date in the future).
 
 ## Users on single-slot devices
 

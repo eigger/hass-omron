@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} 没有可读取的记录存储。"
     },
+    "sync_is_off": {
+      "message": "发送缺失的测量值需要启用选项“发布自上次轮询以来存储的所有测量值”。请先在“配置”中将其打开；仅对会为记录编号的型号提供该选项。"
+    },
     "device_not_available": {
       "message": "Home Assistant 目前无法通过蓝牙发现设备 {address}。请在设备处于范围内时重试。"
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "设备",
           "description": "要读取的 Omron 设备。"
+        },
+        "send_missing": {
+          "name": "发送缺失的测量值",
+          "description": "同时将开始同步之前的测量值作为 omron_measurement 事件发送，每条都带有准确时间。只发送一次。"
         }
       }
     }

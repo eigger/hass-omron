@@ -484,7 +484,10 @@ def test_hem_7188t1_more_new_than_the_ring_holds_counts_the_loss():
 
 def _entry_and_hass(pending, last_seq=None):
     device_data = SimpleNamespace(
-        pending_history=pending, history_last_seq=last_seq, history_shown={}
+        pending_history=pending,
+        history_last_seq=last_seq,
+        history_shown={},
+        history_start={user: 0 for user in last_seq or {}},
     )
     entry = SimpleNamespace(
         entry_id="e1",
@@ -524,7 +527,14 @@ def test_publish_fires_oldest_first_then_saves_the_position():
     assert device_data.history_last_seq == {2: 9, 1: 3}
     assert device_data.pending_history is None
     assert device_data.history_shown == {1: 3}
-    assert order[-1] == ("save", {"last_seq": {"2": 9, "1": 3}, "shown": {"1": 3}})
+    assert order[-1] == (
+        "save",
+        {
+            "last_seq": {"2": 9, "1": 3},
+            "shown": {"1": 3},
+            "start": {"2": 0, "1": 3},
+        },
+    )
     assert hass.bus.async_fire.call_args.args[0] == "omron_measurement"
     assert hass.bus.async_fire.call_args.args[1]["device_id"] == "dev"
 
@@ -559,7 +569,11 @@ def test_first_poll_saves_the_baseline_without_events():
         asyncio.run(history.async_publish_history(hass, entry))
     hass.bus.async_fire.assert_not_called()
     store.async_save.assert_awaited_once_with(
-        {"last_seq": {"1": 1643, "2": 13}, "shown": {}}
+        {
+            "last_seq": {"1": 1643, "2": 13},
+            "shown": {},
+            "start": {"1": 1643, "2": 13},
+        }
     )
     assert device_data.history_last_seq == {1: 1643, 2: 13}
 
@@ -573,10 +587,13 @@ def test_stored_state_loads_tolerantly():
         assert asyncio.run(history.async_load_history_state(MagicMock(), "e1")) == (
             {1: 5},
             {1: 7},
+            # Saved before the start was kept: it stays unknown.
+            {},
         )
     store.async_load = AsyncMock(return_value=None)
     with patch.object(history, "_store", return_value=store):
         assert asyncio.run(history.async_load_history_state(MagicMock(), "e1")) == (
+            {},
             {},
             {},
         )
@@ -847,6 +864,7 @@ class _PollingData:
         }
         self.history_last_seq = {}
         self.history_shown = {}
+        self.history_start = {}
 
     async def async_poll(self, device, preconnected_session=None):
         if self.fail:
@@ -907,7 +925,7 @@ def test_an_unchanged_position_is_not_rewritten():
 
 
 def _setup(supported, enabled, stored=None):
-    data = SimpleNamespace(history_last_seq=None, history_shown={})
+    data = SimpleNamespace(history_last_seq=None, history_shown={}, history_start={})
     store = MagicMock()
     store.async_load = AsyncMock(return_value=stored)
     store.async_remove = AsyncMock()
@@ -928,8 +946,11 @@ def test_off_leaves_the_parser_alone_and_drops_the_saved_position():
 
 
 def test_on_loads_the_saved_position():
-    data, store = _setup(True, True, {"last_seq": {"1": 5}, "shown": {"1": 4}})
+    data, store = _setup(
+        True, True, {"last_seq": {"1": 5}, "shown": {"1": 4}, "start": {"1": 2}}
+    )
     assert data.history_last_seq == {1: 5} and data.history_shown == {1: 4}
+    assert data.history_start == {1: 2}
     store.async_remove.assert_not_called()
 
 

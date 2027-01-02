@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} bietet keinen auslesbaren Messwertspeicher."
     },
+    "sync_is_off": {
+      "message": "Zum Senden fehlender Messungen wird die Option „Alle seit dem letzten Abruf gespeicherten Messungen übernehmen“ benötigt. Schalte sie zuerst unter Konfigurieren ein; sie wird nur für Modelle angeboten, die ihre Messwerte nummerieren."
+    },
     "device_not_available": {
       "message": "Home Assistant sieht das Gerät {address} gerade nicht über Bluetooth. Versuche es erneut, wenn es in Reichweite ist."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Gerät",
           "description": "Das auszulesende Omron-Gerät."
+        },
+        "send_missing": {
+          "name": "Fehlende Messungen senden",
+          "description": "Sendet zusätzlich die Messungen aus der Zeit vor Beginn der Messwertübernahme als omron_measurement-Ereignisse, jeweils mit der genauen Uhrzeit. Sie werden einmal gesendet."
         }
       }
     }

@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} には読み取れる記録メモリがありません。"
     },
+    "sync_is_off": {
+      "message": "不足している測定値を送信するには、オプション「前回のポーリング以降に保存された測定値をすべて反映」が必要です。先に「設定」で有効にしてください。記録に番号を付けるモデルでのみ表示されます。"
+    },
     "device_not_available": {
       "message": "Home Assistant は現在 Bluetooth でデバイス {address} を検出できていません。範囲内にあるときにもう一度お試しください。"
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "デバイス",
           "description": "読み取る Omron デバイス。"
+        },
+        "send_missing": {
+          "name": "不足している測定値を送信",
+          "description": "記録の同期を始める前の測定値も、正確な時刻付きの omron_measurement イベントとして送信します。送信は一度だけです。"
         }
       }
     }

@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} does not offer a readable record memory."
     },
+    "sync_is_off": {
+      "message": "Sending missing measurements needs the option \"Publish every measurement stored since the last poll\". Turn it on under Configure first; it is offered only for models that number their records."
+    },
     "device_not_available": {
       "message": "Home Assistant does not see the device {address} over Bluetooth right now. Try again when it is in range."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Device",
           "description": "The Omron device to read."
+        },
+        "send_missing": {
+          "name": "Send missing measurements",
+          "description": "Also send the measurements from before the stored-record sync began as omron_measurement events, each with its exact time. They are sent once."
         }
       }
     }

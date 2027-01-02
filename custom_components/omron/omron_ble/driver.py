@@ -34,7 +34,7 @@ class StoredUserRecords:
     ``records`` run oldest first. ``next_seq`` is the sequence the caller
     should persist once it has handled them: it trails the cuff's own counter
     when the read was cut short, so the next poll resumes where this one
-    stopped.
+    stopped. ``newest_slot`` (0-based) is set for a user with no ``last_seq``.
     """
 
     next_seq: int
@@ -43,6 +43,7 @@ class StoredUserRecords:
     lost: int = 0
     rebased: bool = False
     complete: bool = True
+    newest_slot: int | None = None
 
 
 def _decode_eeprom_time_payload(layout: str, cached: bytearray) -> dt.datetime:
@@ -752,13 +753,21 @@ class OmronDeviceDriver:
             last = last_seq_by_user.get(user)
             if last is None:
                 _LOGGER.debug(
-                    "User%d [%s]: first sync, taking seq=%d as the baseline",
+                    "User%d [%s]: no last handled sequence, seq=%d is the baseline",
                     user,
                     self._config.model,
                     index_seq,
                 )
+                if latest_slot is None:
+                    latest_slot = self._latest_slot(
+                        idx, user_cfg, index_bytes, ptr_endian
+                    )
                 results[user] = StoredUserRecords(
-                    next_seq=index_seq, index_seq=index_seq
+                    next_seq=index_seq,
+                    index_seq=index_seq,
+                    newest_slot=None
+                    if latest_slot is None
+                    else latest_slot - int(user_cfg.get("slot_index_min", 0)),
                 )
                 continue
             new = (index_seq - last) & 0xFFFF

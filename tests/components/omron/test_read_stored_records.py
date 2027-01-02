@@ -1,4 +1,8 @@
-"""The read_stored_records action returns the device's records and stores nothing (#329)."""
+"""The read_stored_records action returns the device's records and stores nothing (#329).
+
+The check of what was read, the second read of a user whose region broke off and
+``send_missing`` are covered in ``test_stored_records_check.py``.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ from custom_components.omron.const import (
 )
 from custom_components.omron.omron_ble import OmronBluetoothDeviceData
 from custom_components.omron.omron_ble.parser import (
+    StoredRecords,
     StoredRecordsNotConnected,
     StoredRecordsSessionRefused,
 )
@@ -124,7 +129,7 @@ async def test_two_cuff_users_sorted_and_implausible_dropped() -> None:
     data = _parser(session)
     before = _snapshot(data)
 
-    records, unread = await data.async_read_stored_records(ble_device())
+    records, unread, _ = await data.async_read_stored_records(ble_device())
 
     assert unread == {}
     assert [(r["user"], r["sys"]) for r in records] == [(1, 118), (2, 111), (1, 130)]
@@ -142,7 +147,7 @@ async def test_a_refused_user_region_does_not_fail_the_read() -> None:
         {USER1_BASE: _region(_record(dt.datetime(2026, 9, 20, 8, 0, 0), 130))},
         refuse={USER2_BASE},
     )
-    records, unread = await _parser(session).async_read_stored_records(ble_device())
+    records, unread, _ = await _parser(session).async_read_stored_records(ble_device())
     assert [(r["user"], r["sys"]) for r in records] == [(1, 130)]
     assert unread == {2: "refused"}
 
@@ -155,7 +160,7 @@ async def test_a_user_whose_read_failed_is_told_from_an_empty_one() -> None:
         },
         fail={USER2_BASE},
     )
-    records, unread = await _parser(session).async_read_stored_records(ble_device())
+    records, unread, _ = await _parser(session).async_read_stored_records(ble_device())
     assert [(r["user"], r["sys"]) for r in records] == [(1, 130)]
     assert unread == {2: "failed"}
 
@@ -295,7 +300,7 @@ async def test_response_has_counts_per_cuff_user_and_changes_nothing(
     hass.bus.async_listen("omron_measurement", events.append)
     data_before = runtime.poll_coordinator.data
     saved: list = []
-    reader = AsyncMock(return_value=(_two_users(), {}))
+    reader = AsyncMock(return_value=StoredRecords(_two_users(), {}, {}))
     with (
         patch(SERVICE_TARGET, return_value=BLEDevice(ADDRESS, "cuff", {})),
         patch.object(runtime.device_data, "async_read_stored_records", reader),
@@ -368,7 +373,7 @@ async def test_the_read_holds_the_session_lock(
 
     async def reader(ble_device):
         held.append(runtime.session_lock.locked())
-        return [], {}
+        return StoredRecords([], {}, {})
 
     with (
         patch(SERVICE_TARGET, return_value=BLEDevice(ADDRESS, "cuff", {})),
@@ -505,7 +510,7 @@ async def test_assigned_user_is_computed_without_learning(
         patch.object(
             runtime.device_data,
             "async_read_stored_records",
-            AsyncMock(return_value=(records, {})),
+            AsyncMock(return_value=StoredRecords(records, {}, {})),
         ),
         patch("homeassistant.helpers.storage.Store.async_save", saved.append),
     ):
@@ -556,7 +561,7 @@ async def test_assigned_user_by_rules_on_a_cuff(
         patch.object(
             runtime.device_data,
             "async_read_stored_records",
-            AsyncMock(return_value=(records, {})),
+            AsyncMock(return_value=StoredRecords(records, {}, {})),
         ),
     ):
         response = await _call(hass, entry)
