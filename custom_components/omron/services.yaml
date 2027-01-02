@@ -5,3 +5,8 @@ read_stored_records:
       selector:
         device:
           integration: omron
+    send_missing:
+      required: false
+      default: false
+      selector:
+        boolean:

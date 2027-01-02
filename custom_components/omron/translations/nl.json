@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} heeft geen leesbaar metingengeheugen."
     },
+    "sync_is_off": {
+      "message": "Voor het verzenden van ontbrekende metingen is de optie \"Alle sinds de laatste poll opgeslagen metingen publiceren\" nodig. Zet die eerst aan onder Configureren; ze wordt alleen aangeboden voor modellen die hun metingen nummeren."
+    },
     "device_not_available": {
       "message": "Home Assistant ziet het apparaat {address} nu niet via Bluetooth. Probeer het opnieuw als het binnen bereik is."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Apparaat",
           "description": "Het Omron-apparaat dat gelezen moet worden."
+        },
+        "send_missing": {
+          "name": "Ontbrekende metingen verzenden",
+          "description": "Verzendt ook de metingen van vóór het begin van de synchronisatie als omron_measurement-gebeurtenissen, elk met het exacte tijdstip. Ze worden één keer verzonden."
         }
       }
     }

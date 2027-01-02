@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} no ofrece una memoria de registros legible."
     },
+    "sync_is_off": {
+      "message": "Para enviar las mediciones que faltan se necesita la opción «Publicar todas las mediciones guardadas desde la última consulta». Actívala primero en Configurar; solo se ofrece en los modelos que numeran sus registros."
+    },
     "device_not_available": {
       "message": "Home Assistant no ve el dispositivo {address} por Bluetooth en este momento. Vuelve a intentarlo cuando esté al alcance."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Dispositivo",
           "description": "El dispositivo Omron que se va a leer."
+        },
+        "send_missing": {
+          "name": "Enviar las mediciones que faltan",
+          "description": "Envía también las mediciones anteriores al inicio de la sincronización como eventos omron_measurement, cada una con su hora exacta. Se envían una sola vez."
         }
       }
     }

@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} n'offre pas de mémoire de mesures lisible."
     },
+    "sync_is_off": {
+      "message": "L'envoi des mesures manquantes nécessite l'option « Publier toutes les mesures enregistrées depuis la dernière interrogation ». Activez-la d'abord dans Configurer ; elle n'est proposée que pour les modèles qui numérotent leurs mesures."
+    },
     "device_not_available": {
       "message": "Home Assistant ne voit pas l'appareil {address} en Bluetooth pour le moment. Réessayez lorsqu'il est à portée."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Appareil",
           "description": "L'appareil Omron à lire."
+        },
+        "send_missing": {
+          "name": "Envoyer les mesures manquantes",
+          "description": "Envoie aussi les mesures antérieures au début de la synchronisation sous forme d'événements omron_measurement, chacune avec son heure exacte. Elles ne sont envoyées qu'une fois."
         }
       }
     }

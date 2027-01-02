@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} har inget läsbart mätminne."
     },
+    "sync_is_off": {
+      "message": "För att skicka mätningar som saknas krävs alternativet \"Publicera alla mätningar som sparats sedan senaste avläsningen\". Slå på det under Konfigurera först; det erbjuds bara för modeller som numrerar sina mätningar."
+    },
     "device_not_available": {
       "message": "Home Assistant ser inte enheten {address} via Bluetooth just nu. Försök igen när den är inom räckhåll."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Enhet",
           "description": "Omron-enheten som ska läsas."
+        },
+        "send_missing": {
+          "name": "Skicka mätningar som saknas",
+          "description": "Skickar även mätningarna från tiden före synkroniseringens början som omron_measurement-händelser, var och en med exakt tid. De skickas en gång."
         }
       }
     }

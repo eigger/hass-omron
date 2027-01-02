@@ -703,6 +703,9 @@
     "records_not_supported": {
       "message": "{model} nie udostępnia pamięci pomiarów do odczytu."
     },
+    "sync_is_off": {
+      "message": "Wysłanie brakujących pomiarów wymaga opcji „Publikuj wszystkie pomiary zapisane od ostatniego odpytania”. Najpierw włącz ją w sekcji Konfiguruj; jest dostępna tylko dla modeli, które numerują swoje pomiary."
+    },
     "device_not_available": {
       "message": "Home Assistant nie widzi teraz urządzenia {address} przez Bluetooth. Spróbuj ponownie, gdy będzie w zasięgu."
     },
@@ -730,6 +733,10 @@
         "device_id": {
           "name": "Urządzenie",
           "description": "Urządzenie Omron do odczytu."
+        },
+        "send_missing": {
+          "name": "Wyślij brakujące pomiary",
+          "description": "Wysyła także pomiary sprzed rozpoczęcia synchronizacji jako zdarzenia omron_measurement, każdy z dokładnym czasem. Są wysyłane jeden raz."
         }
       }
     }
